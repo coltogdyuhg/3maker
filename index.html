@@ -1070,17 +1070,56 @@ AIPilotAPI.exportOBJ()</code>
         modelRoot.add(boxMesh(width + 1.2, foundH, depth + 1.2, 0, foundH / 2, 0, foundMat));
       }
 
-      // Outer shell: solid mass when no interior, hollow walls when interior is on
+      // Outer shell: solid mass when no interior, hollow walls with openings when interior is on
       const bodyY = foundH + (floors * floorH) / 2;
+      const doorW = 3.6, doorH = 7.2;
       if (!hasInterior) {
         modelRoot.add(boxMesh(width, floors * floorH, depth, 0, bodyY, 0, wall));
       } else {
-        // Four exterior walls (hollow so interior is usable)
         const h = floors * floorH;
-        modelRoot.add(boxMesh(width, h, wallT, 0, bodyY, depth / 2 - wallT / 2, wall));  // front
-        modelRoot.add(boxMesh(width, h, wallT, 0, bodyY, -depth / 2 + wallT / 2, wall)); // back
-        modelRoot.add(boxMesh(wallT, h, depth - wallT * 2, -width / 2 + wallT / 2, bodyY, 0, wall)); // left
-        modelRoot.add(boxMesh(wallT, h, depth - wallT * 2, width / 2 - wallT / 2, bodyY, 0, wall));  // right
+        // BACK wall (solid)
+        modelRoot.add(boxMesh(width, h, wallT, 0, bodyY, -depth / 2 + wallT / 2, wall));
+        // LEFT / RIGHT walls (solid strips; windows sit on outside)
+        modelRoot.add(boxMesh(wallT, h, depth - wallT * 2, -width / 2 + wallT / 2, bodyY, 0, wall));
+        modelRoot.add(boxMesh(wallT, h, depth - wallT * 2, width / 2 - wallT / 2, bodyY, 0, wall));
+
+        // FRONT wall with door openings on ground floor + continuous above
+        // Build as stacked floor bands; ground floor has door hole(s)
+        for (let f = 0; f < floors; f++) {
+          const y0 = foundH + f * floorH;
+          const bandH = floorH;
+          const zFront = depth / 2 - wallT / 2;
+          if (f === 0 && doors > 0) {
+            // segments between doors
+            const doorXs = [];
+            for (let d = 0; d < doors; d++) {
+              doorXs.push(doors === 1 ? 0 : (d - (doors - 1) / 2) * (doorW + 3));
+            }
+            doorXs.sort((a, b) => a - b);
+            let cursor = -width / 2;
+            for (const dx of doorXs) {
+              const left = dx - doorW / 2;
+              const segW = left - cursor;
+              if (segW > 0.15) {
+                // full-height segment left of this door
+                modelRoot.add(boxMesh(segW, bandH, wallT, cursor + segW / 2, y0 + bandH / 2, zFront, wall));
+              }
+              // header above door
+              const headH = Math.max(0.4, bandH - doorH);
+              if (headH > 0.2) {
+                modelRoot.add(boxMesh(doorW, headH, wallT, dx, y0 + doorH + headH / 2, zFront, wall));
+              }
+              cursor = dx + doorW / 2;
+            }
+            // right remainder
+            const remW = width / 2 - cursor;
+            if (remW > 0.15) {
+              modelRoot.add(boxMesh(remW, bandH, wallT, cursor + remW / 2, y0 + bandH / 2, zFront, wall));
+            }
+          } else {
+            modelRoot.add(boxMesh(width, bandH, wallT, 0, y0 + bandH / 2, zFront, wall));
+          }
+        }
       }
 
       // Floor lines / string courses (exterior)
@@ -1410,20 +1449,16 @@ AIPilotAPI.exportOBJ()</code>
         }
       }
 
-      // Doors (front face)
-      const doorW = 3.6, doorH = 7.2;
+      // Doors (front face) — doorW/doorH already defined above
       for (let d = 0; d < doors; d++) {
         const dx = doors === 1 ? 0 : (d - (doors - 1) / 2) * (doorW + 3);
         const dy = foundH + doorH / 2;
-        const dz = depth / 2 + 0.08;
-        // door slab
-        modelRoot.add(boxMesh(doorW, doorH, 0.22, dx, dy, dz, doorMat));
-        // frame
-        modelRoot.add(boxMesh(doorW + 0.4, doorH + 0.35, 0.28, dx, dy + 0.05, dz + 0.02, frameMat));
-        // handle
-        modelRoot.add(boxMesh(0.12, 0.35, 0.15, dx + doorW * 0.32, dy, dz + 0.2, plainMat(0xc0c0c8, { metalness: 0.8, roughness: 0.25 })));
-        // threshold
-        modelRoot.add(boxMesh(doorW + 0.6, 0.15, 0.5, dx, foundH + 0.05, dz + 0.15, sillMat));
+        // sit in the wall opening when interior, otherwise flush on face
+        const dz = hasInterior ? (depth / 2 - wallT / 2) : (depth / 2 + 0.08);
+        modelRoot.add(boxMesh(doorW * 0.92, doorH * 0.96, 0.2, dx, dy, dz, doorMat));
+        modelRoot.add(boxMesh(doorW + 0.35, doorH + 0.3, 0.28, dx, dy + 0.05, dz + (hasInterior ? 0 : 0.02), frameMat));
+        modelRoot.add(boxMesh(0.12, 0.35, 0.15, dx + doorW * 0.28, dy, dz + 0.15, plainMat(0xc0c0c8, { metalness: 0.8, roughness: 0.25 })));
+        modelRoot.add(boxMesh(doorW + 0.5, 0.15, 0.55, dx, foundH + 0.05, depth / 2 + 0.1, sillMat));
       }
 
       // Porch / canopy
@@ -1693,8 +1728,8 @@ AIPilotAPI.exportOBJ()</code>
       if (/\bgarage\b/.test(t)) p.garage = true;
       if (/\bno\s*ac\b|\bno\s*air\b/.test(t)) p.ac = false;
 
-      // interior
-      if (/\binterior\b|\binside\b|\brooms?\b|\bstairs?\b|\bfloor\s*slabs?\b|\bpartitions?\b|\blobby\b|\bcheck-?in\b|\bseats?\b/.test(t)) {
+      // interior (include common typos)
+      if (/\bint[eo]r+i[oa]rs?\b|\binside\b|\brooms?\b|\bstairs?\b|\bfloor\s*slabs?\b|\bpartitions?\b|\blobby\b|\bcheck-?in\b|\bseats?\b/.test(t)) {
         p.interior = true;
       }
       if (/\bno\s*interior\b|\bexterior\s*only\b|\bshell\s*only\b/.test(t)) p.interior = false;
@@ -1766,7 +1801,7 @@ AIPilotAPI.exportOBJ()</code>
         const p = { ...base };
         let m;
         if ((m = t.match(/(\d+)\s*(?:floor|floors|story|stories)/))) p.floors = parseInt(m[1], 10);
-        if (/more\s*floors?|add\s*floor|taller|higher/.test(t)) p.floors = Math.min(20, (p.floors || 3) + 1);
+        if (/more\s*floors?|add\s*floor|taller|higher/.test(t)) p.floors = Math.min(40, (p.floors || 3) + 1);
         if (/fewer\s*floors?|less\s*floors?|shorter|lower/.test(t)) p.floors = Math.max(1, (p.floors || 3) - 1);
 
         if ((m = t.match(/(?:make\s+it\s+|width\s+)?(\d+(?:\.\d+)?)\s*(?:studs?\s*)?wide/))) p.width = parseFloat(m[1]);
@@ -1794,9 +1829,12 @@ AIPilotAPI.exportOBJ()</code>
         if (/add\s*garage|with\s*garage/.test(t)) p.garage = true;
         if (/remove\s*garage|no\s*garage/.test(t)) p.garage = false;
 
-        // Interior edits
-        if (/add\s*interior|with\s*interior|enable\s*interior|make\s*interior|interior\s*on|\binside\b/.test(t)) {
+        // Interior edits — match "interior", typos, and common phrases
+        if (/\bint[eo]r+i[oa]rs?\b|\binside\b|\badd\s*interior\b|\bwith\s*interior\b|\benable\s*interior\b|\bmake\s*interior\b|\binterior\s*on\b/.test(t)) {
           p.interior = true;
+          p.stairs = p.stairs !== false;
+          p.floorslabs = p.floorslabs !== false;
+          p.int_doors = p.int_doors !== false;
         }
         if (/remove\s*interior|no\s*interior|exterior\s*only|shell\s*only/.test(t)) {
           p.interior = false;
@@ -2060,15 +2098,28 @@ AIPilotAPI.exportOBJ()</code>
 
     function doChange() {
       const text = document.getElementById('changeInput').value.trim();
-      if (!text) return;
+      if (!text) {
+        setStatus('<span class="err">Type a change first (e.g. "add interior").</span>');
+        return;
+      }
       if (!currentParams) {
         setStatus('<span class="err">Generate a model first, then apply changes.</span>');
         return;
       }
-      const p = applyChangeText(text, currentParams);
+      // Always respect the active mode + current model
+      const base = { ...currentParams, mode: currentParams.mode || currentMode };
+      const p = applyChangeText(text, base);
+      p.mode = base.mode;
+      // If they clearly asked for interior-related stuff, force it on
+      const tl = text.toLowerCase();
+      if (/\bint[eo]r+i[oa]rs?\b|\binside\b|\blobby\b|\bcheck-?in\b|\bseats?\b|\bstairs?\b|\brooms?\b/.test(tl)) {
+        p.interior = true;
+      }
+      if (currentMode !== p.mode) setMode(p.mode);
       applyParamsToUI(p);
       buildFromParams(p);
-      setStatus(`<strong>Changed:</strong> ${text} → ${summarize(p)}`);
+      const extra = p.interior ? ' · <span class="info">interior ON</span>' : '';
+      setStatus(`<strong>Changed:</strong> ${text} → ${summarize(p)}${extra}`);
       document.getElementById('changeInput').value = '';
     }
 
@@ -2173,7 +2224,7 @@ AIPilotAPI.exportOBJ()</code>
       },
       exportGLB() { document.getElementById('btnExportGLB').click(); },
       exportOBJ() { document.getElementById('btnExportOBJ').click(); },
-      version: '1.4.0-lobby-skyscraper'
+      version: '1.4.1-interior-fix'
     };
 
     // Initial build (street, same as before)
