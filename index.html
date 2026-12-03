@@ -298,9 +298,10 @@
         <button type="button" data-ex="old worn 3 lane street 130 long, heavy cracks, potholes, sidewalks, drains, 2 lights">Worn street</button>
       </div>
       <div class="examples" id="buildingExamples" style="display:none;">
-        <button type="button" data-ex="3 story brick apartment building, 28 studs wide, 36 deep, flat roof, many windows, 2 doors">Brick apt</button>
-        <button type="button" data-ex="5 floor modern concrete office, 40 wide, glass windows, flat roof, entrance awning">Office</button>
-        <button type="button" data-ex="2 story wood residential house, pitched roof, 24 wide, porch, garage">House</button>
+        <button type="button" data-ex="3 story brick apartment building, 28 studs wide, 36 deep, flat roof, many windows, 2 doors, interior, 4 rooms, stairs">Brick apt</button>
+        <button type="button" data-ex="5 floor modern concrete office, 40 wide, glass windows, flat roof, interior, stairs, 6 rooms">Office</button>
+        <button type="button" data-ex="2 story wood residential house, pitched roof, 24 wide, porch, garage, interior, stairs">House</button>
+        <button type="button" data-ex="16 floor modern skyscraper, 40 wide, 44 deep, glass windows, flat roof, interior, lobby check-in with seats, stairs">Skyscraper</button>
         <button type="button" data-ex="warehouse 1 story, 60 wide, 80 deep, metal, few windows, large roll door">Warehouse</button>
       </div>
       <div class="btn-row">
@@ -368,7 +369,7 @@
       <!-- BUILDING PARAMS -->
       <div class="params-panel" id="buildingParams">
         <div class="params-grid" id="bParamsGrid">
-          <div class="param"><label>Floors</label><input type="number" id="b_floors" value="3" min="1" max="20" step="1"></div>
+          <div class="param"><label>Floors</label><input type="number" id="b_floors" value="3" min="1" max="40" step="1"></div>
           <div class="param"><label>Floor height</label><input type="number" id="b_floor_h" value="12" min="8" max="20" step="0.5"></div>
           <div class="param"><label>Width (studs)</label><input type="number" id="b_width" value="28" min="10" max="120" step="1"></div>
           <div class="param"><label>Depth (studs)</label><input type="number" id="b_depth" value="36" min="10" max="120" step="1"></div>
@@ -396,6 +397,8 @@
           <div class="param"><label>Doors</label><input type="number" id="b_doors" value="1" min="0" max="4" step="1"></div>
           <div class="param"><label>Window width</label><input type="number" id="b_win_w" value="3.2" min="1.5" max="8" step="0.2"></div>
           <div class="param"><label>Window height</label><input type="number" id="b_win_h" value="4.5" min="2" max="10" step="0.2"></div>
+          <div class="param"><label>Rooms / floor</label><input type="number" id="b_rooms" value="4" min="1" max="12" step="1"></div>
+          <div class="param"><label>Interior wall T</label><input type="number" id="b_wall_t" value="0.4" min="0.2" max="1" step="0.05"></div>
         </div>
         <div class="checks">
           <label><input type="checkbox" id="b_porch"> Porch / canopy</label>
@@ -404,6 +407,10 @@
           <label><input type="checkbox" id="b_ac" checked> AC units</label>
           <label><input type="checkbox" id="b_foundation" checked> Foundation</label>
           <label><input type="checkbox" id="b_trim" checked> Trim / details</label>
+          <label><input type="checkbox" id="b_interior"> Interior</label>
+          <label><input type="checkbox" id="b_stairs" checked> Stairs</label>
+          <label><input type="checkbox" id="b_floorslabs" checked> Floor slabs</label>
+          <label><input type="checkbox" id="b_int_doors" checked> Interior doors</label>
         </div>
       </div>
     </div>
@@ -1026,7 +1033,7 @@ AIPilotAPI.exportOBJ()</code>
     function buildBuilding(p) {
       clearModel();
 
-      const floors = Math.max(1, Math.min(20, +p.floors || 3));
+      const floors = Math.max(1, Math.min(40, +p.floors || 3));
       const floorH = Math.max(8, Math.min(20, +p.floor_h || 12));
       const width = Math.max(10, Math.min(120, +p.width || 28));
       const depth = Math.max(10, Math.min(120, +p.depth || 36));
@@ -1039,9 +1046,12 @@ AIPilotAPI.exportOBJ()</code>
       const seed = p.seed != null ? p.seed : Math.floor(Math.random() * 1e6);
       const rng = mulberry32(seed);
 
-      const wallT = 0.55; // wall thickness
+      const wallT = 0.55; // exterior wall thickness
+      const intWallT = Math.max(0.2, Math.min(1, +p.wall_t || 0.4));
       const foundH = p.foundation ? 1.4 : 0.2;
       const totalH = foundH + floors * floorH;
+      const hasInterior = !!p.interior;
+      const rooms = Math.max(1, Math.min(12, +p.rooms || 4));
       const wall = wallMaterial(style);
       const glass = glassMat();
       const frameMat = plainMat(0x2a2e34, { metalness: 0.4, roughness: 0.5 });
@@ -1050,18 +1060,30 @@ AIPilotAPI.exportOBJ()</code>
       const roofM = roofMat(style);
       const foundMat = plainMat(0x5a5a60, { roughness: 0.95 });
       const sillMat = plainMat(0x9a9aa0, { roughness: 0.8 });
+      const floorMat = plainMat(0x6a5a48, { roughness: 0.9 });
+      const intWallMat = plainMat(0xd8d4cc, { roughness: 0.92 });
+      const stairMat = plainMat(0x5a5048, { roughness: 0.85 });
+      const railMat = plainMat(0x2a2e34, { metalness: 0.35, roughness: 0.5 });
 
       // Foundation
       if (p.foundation !== false) {
         modelRoot.add(boxMesh(width + 1.2, foundH, depth + 1.2, 0, foundH / 2, 0, foundMat));
       }
 
-      // Main shell (outer walls as solid mass with punched openings handled by overlays)
-      // Body
+      // Outer shell: solid mass when no interior, hollow walls when interior is on
       const bodyY = foundH + (floors * floorH) / 2;
-      modelRoot.add(boxMesh(width, floors * floorH, depth, 0, bodyY, 0, wall));
+      if (!hasInterior) {
+        modelRoot.add(boxMesh(width, floors * floorH, depth, 0, bodyY, 0, wall));
+      } else {
+        // Four exterior walls (hollow so interior is usable)
+        const h = floors * floorH;
+        modelRoot.add(boxMesh(width, h, wallT, 0, bodyY, depth / 2 - wallT / 2, wall));  // front
+        modelRoot.add(boxMesh(width, h, wallT, 0, bodyY, -depth / 2 + wallT / 2, wall)); // back
+        modelRoot.add(boxMesh(wallT, h, depth - wallT * 2, -width / 2 + wallT / 2, bodyY, 0, wall)); // left
+        modelRoot.add(boxMesh(wallT, h, depth - wallT * 2, width / 2 - wallT / 2, bodyY, 0, wall));  // right
+      }
 
-      // Floor lines / string courses
+      // Floor lines / string courses (exterior)
       if (p.trim !== false && floors > 1) {
         for (let f = 1; f < floors; f++) {
           const y = foundH + f * floorH;
@@ -1073,6 +1095,249 @@ AIPilotAPI.exportOBJ()</code>
       if (p.trim !== false) {
         const topY = foundH + floors * floorH;
         modelRoot.add(boxMesh(width + 0.4, 0.35, depth + 0.4, 0, topY + 0.1, 0, trimMat));
+      }
+
+      // ---------- INTERIOR ----------
+      const lobbyMode = !!p.lobby || !!p.checkin;
+      if (hasInterior) {
+        const innerW = width - wallT * 2;
+        const innerD = depth - wallT * 2;
+        const slabT = 0.45;
+        const seatMat = plainMat(0x2c3544, { roughness: 0.75 });
+        const seatCushion = plainMat(0x3d4a5c, { roughness: 0.7 });
+        const deskMat = plainMat(0x4a3a2a, { roughness: 0.65, metalness: 0.08 });
+        const deskTop = plainMat(0xc8c0b0, { roughness: 0.45, metalness: 0.1 });
+        const plantPot = plainMat(0x5a4030, { roughness: 0.9 });
+        const plantLeaf = plainMat(0x2d6a3a, { roughness: 0.95 });
+        const pillarMat = plainMat(0xe8e4dc, { roughness: 0.7 });
+        const carpetMat = plainMat(0x3a2a28, { roughness: 0.98 });
+        const lightFixture = new THREE.MeshStandardMaterial({
+          color: 0xfff0d0, metalness: 0.2, roughness: 0.3,
+          emissive: 0xffe8b0, emissiveIntensity: 0.55,
+        });
+
+        // Floor slabs at each level
+        if (p.floorslabs !== false) {
+          for (let f = 0; f <= floors; f++) {
+            const y = foundH + f * floorH;
+            if (f > 0 && p.stairs !== false && floors > 1) {
+              const holeW = 5.5, holeD = 8;
+              const hx = -innerW / 2 + holeW / 2 + 1.5;
+              const leftW = (innerW / 2 + hx) - holeW / 2;
+              const rightW = innerW - leftW - holeW;
+              if (leftW > 0.5) modelRoot.add(boxMesh(leftW, slabT, innerD, -innerW / 2 + leftW / 2, y - slabT / 2, 0, floorMat));
+              if (rightW > 0.5) modelRoot.add(boxMesh(rightW, slabT, innerD, hx + holeW / 2 + rightW / 2, y - slabT / 2, 0, floorMat));
+              modelRoot.add(boxMesh(holeW, slabT, (innerD - holeD) / 2, hx, y - slabT / 2, -innerD / 2 + (innerD - holeD) / 4, floorMat));
+              modelRoot.add(boxMesh(holeW, slabT, (innerD - holeD) / 2, hx, y - slabT / 2, innerD / 2 - (innerD - holeD) / 4, floorMat));
+            } else {
+              modelRoot.add(boxMesh(innerW, slabT, innerD, 0, y - (f === 0 ? 0.05 : slabT / 2), 0, floorMat));
+            }
+          }
+        }
+
+        // Ground-floor lobby / check-in (open plan, no dense partitions)
+        if (lobbyMode || floors >= 8) {
+          const y0 = foundH;
+          // Carpet / lobby floor accent
+          modelRoot.add(boxMesh(innerW * 0.92, 0.06, innerD * 0.92, 0, y0 + 0.12, 0, carpetMat));
+
+          // Structural pillars (realistic lobby feel)
+          const pillarR = 0.55;
+          const pillarPositions = [];
+          const pxCount = Math.max(2, Math.floor(innerW / 14));
+          const pzCount = Math.max(2, Math.floor(innerD / 16));
+          for (let ix = 0; ix < pxCount; ix++) {
+            for (let iz = 0; iz < pzCount; iz++) {
+              const px = -innerW / 2 + 4 + (innerW - 8) * (pxCount === 1 ? 0.5 : ix / (pxCount - 1));
+              const pz = -innerD / 2 + 4 + (innerD - 8) * (pzCount === 1 ? 0.5 : iz / (pzCount - 1));
+              // keep center-front clear for desk/entrance
+              if (Math.abs(px) < 5 && pz > innerD * 0.15) continue;
+              pillarPositions.push([px, pz]);
+              modelRoot.add(cylMesh(pillarR, pillarR * 1.05, floorH - 0.3, 12, px, y0 + (floorH - 0.3) / 2, pz, pillarMat));
+              // capital
+              modelRoot.add(boxMesh(pillarR * 2.4, 0.25, pillarR * 2.4, px, y0 + floorH - 0.35, pz, pillarMat));
+            }
+          }
+
+          // Reception / check-in desk (front center, facing entrance)
+          const deskW = Math.min(16, innerW * 0.42);
+          const deskD = 2.8;
+          const deskH = 3.4;
+          const deskZ = innerD / 2 - 7;
+          modelRoot.add(boxMesh(deskW, deskH, deskD, 0, y0 + deskH / 2 + 0.1, deskZ, deskMat));
+          modelRoot.add(boxMesh(deskW + 0.3, 0.18, deskD + 0.25, 0, y0 + deskH + 0.15, deskZ, deskTop));
+          // desk front panel lip
+          modelRoot.add(boxMesh(deskW + 0.2, 0.9, 0.15, 0, y0 + deskH - 0.3, deskZ + deskD / 2 + 0.05, deskTop));
+          // monitors / counter items
+          for (let i = -1; i <= 1; i++) {
+            modelRoot.add(boxMesh(1.4, 1.1, 0.12, i * (deskW * 0.28), y0 + deskH + 0.7, deskZ - 0.3, plainMat(0x1a1a20, { metalness: 0.4, roughness: 0.35 })));
+            modelRoot.add(boxMesh(0.9, 0.15, 0.7, i * (deskW * 0.28), y0 + deskH + 0.25, deskZ - 0.5, plainMat(0x2a2a30)));
+          }
+
+          // Helper: single seat (chair)
+          function addSeat(sx, sy, sz, rotY = 0) {
+            const g = new THREE.Group();
+            // seat
+            const seat = boxMesh(2.0, 0.35, 2.0, 0, 1.55, 0, seatCushion);
+            g.add(seat);
+            // back
+            const back = boxMesh(2.0, 2.0, 0.28, 0, 2.7, -0.85, seatMat);
+            g.add(back);
+            // legs
+            for (const lx of [-0.75, 0.75]) {
+              for (const lz of [-0.7, 0.7]) {
+                g.add(boxMesh(0.18, 1.4, 0.18, lx, 0.7, lz, frameMat));
+              }
+            }
+            g.position.set(sx, sy, sz);
+            g.rotation.y = rotY;
+            modelRoot.add(g);
+          }
+
+          // Helper: bench (2-3 seat)
+          function addBench(bx, by, bz, rotY = 0, seats = 3) {
+            const bw = seats * 2.1;
+            const g = new THREE.Group();
+            g.add(boxMesh(bw, 0.4, 2.1, 0, 1.5, 0, seatCushion));
+            g.add(boxMesh(bw, 1.9, 0.3, 0, 2.55, -0.9, seatMat));
+            for (let i = 0; i < seats + 1; i++) {
+              const lx = -bw / 2 + i * (bw / seats);
+              g.add(boxMesh(0.16, 1.35, 0.16, lx, 0.68, 0.7, frameMat));
+              g.add(boxMesh(0.16, 1.35, 0.16, lx, 0.68, -0.7, frameMat));
+            }
+            g.position.set(bx, by, bz);
+            g.rotation.y = rotY;
+            modelRoot.add(g);
+          }
+
+          // Rows of seating throughout lobby
+          const seatRows = Math.max(2, Math.floor(innerD / 12));
+          const seatCols = Math.max(2, Math.floor(innerW / 10));
+          for (let r = 0; r < seatRows; r++) {
+            for (let c = 0; c < seatCols; c++) {
+              const sx = -innerW / 2 + 5 + c * ((innerW - 10) / Math.max(1, seatCols - 1));
+              const sz = -innerD / 2 + 6 + r * ((innerD - 14) / Math.max(1, seatRows - 1));
+              // skip area right in front of desk and near stairs side
+              if (sz > deskZ - 5 && Math.abs(sx) < deskW / 2 + 3) continue;
+              if (sx < -innerW / 2 + 8 && Math.abs(sz) < 5) continue; // stair side
+              // alternate benches and chairs
+              if ((r + c) % 2 === 0) {
+                addBench(sx, y0, sz, 0, 2 + (c % 2));
+              } else {
+                addSeat(sx - 1.2, y0, sz, 0);
+                addSeat(sx + 1.2, y0, sz, 0);
+              }
+            }
+          }
+
+          // Side wall benches
+          for (const side of [-1, 1]) {
+            for (let i = 0; i < Math.floor(innerD / 9); i++) {
+              const bz = -innerD / 2 + 5 + i * 9;
+              if (bz > deskZ - 4) continue;
+              addBench(side * (innerW / 2 - 3.2), y0, bz, side > 0 ? -Math.PI / 2 : Math.PI / 2, 3);
+            }
+          }
+
+          // Plants in corners + near desk
+          function addPlant(px, py, pz) {
+            modelRoot.add(cylMesh(0.7, 0.55, 1.1, 10, px, py + 0.55, pz, plantPot));
+            modelRoot.add(cylMesh(0.15, 0.2, 2.2, 6, px, py + 2.0, pz, plainMat(0x3a2a18)));
+            for (let k = 0; k < 5; k++) {
+              const a = (k / 5) * Math.PI * 2;
+              modelRoot.add(boxMesh(1.4, 0.15, 0.9, px + Math.cos(a) * 0.5, py + 2.6 + (k % 2) * 0.4, pz + Math.sin(a) * 0.5, plantLeaf));
+            }
+          }
+          addPlant(-innerW / 2 + 2.5, y0, -innerD / 2 + 2.5);
+          addPlant(innerW / 2 - 2.5, y0, -innerD / 2 + 2.5);
+          addPlant(-innerW / 2 + 2.5, y0, deskZ - 2);
+          addPlant(innerW / 2 - 2.5, y0, deskZ - 2);
+
+          // Ceiling light fixtures
+          for (let i = 0; i < 6; i++) {
+            const lx = (rng() - 0.5) * innerW * 0.7;
+            const lz = (rng() - 0.5) * innerD * 0.7;
+            modelRoot.add(boxMesh(3.5, 0.2, 1.2, lx, y0 + floorH - 0.6, lz, frameMat));
+            modelRoot.add(boxMesh(3.2, 0.12, 0.9, lx, y0 + floorH - 0.72, lz, lightFixture));
+          }
+
+          // Low partition behind desk (back office hint) only if building is deep enough
+          if (innerD > 28) {
+            const backZ = deskZ - 6;
+            modelRoot.add(boxMesh(deskW + 4, 6.5, 0.35, 0, y0 + 3.3, backZ, intWallMat));
+          }
+        }
+
+        // Upper floors (and ground if NOT lobby): room partitions
+        const cols = Math.max(1, Math.round(Math.sqrt(rooms * (width / Math.max(depth, 1)))));
+        const rows = Math.max(1, Math.ceil(rooms / cols));
+        const cellW = innerW / cols;
+        const cellD = innerD / rows;
+        const doorOpenW = 3.2;
+        const doorOpenH = 7.0;
+        const startFloor = (lobbyMode || floors >= 8) ? 1 : 0;
+
+        for (let f = startFloor; f < floors; f++) {
+          const y0 = foundH + f * floorH;
+          const wallH = floorH - (p.floorslabs !== false ? slabT : 0) - 0.05;
+
+          for (let c = 1; c < cols; c++) {
+            const x = -innerW / 2 + c * cellW;
+            const gapZ = 0;
+            const halfGap = doorOpenW / 2;
+            const zTop = innerD / 2;
+            const zBot = -innerD / 2;
+            const seg1Len = Math.max(0.5, (zTop - halfGap) - 0.5);
+            const seg2Len = Math.max(0.5, (halfGap - 0.5) - zBot);
+            if (seg1Len > 0.4) modelRoot.add(boxMesh(intWallT, wallH, seg1Len, x, y0 + wallH / 2, zTop - seg1Len / 2, intWallMat));
+            if (seg2Len > 0.4) modelRoot.add(boxMesh(intWallT, wallH, seg2Len, x, y0 + wallH / 2, zBot + seg2Len / 2, intWallMat));
+            modelRoot.add(boxMesh(intWallT, Math.max(0.8, wallH - doorOpenH), doorOpenW + 0.4, x, y0 + doorOpenH + (wallH - doorOpenH) / 2, gapZ, intWallMat));
+            if (p.int_doors !== false) {
+              modelRoot.add(boxMesh(0.12, doorOpenH - 0.3, doorOpenW - 0.3, x, y0 + (doorOpenH - 0.3) / 2, gapZ, doorMat));
+            }
+          }
+
+          for (let r = 1; r < rows; r++) {
+            const z = -innerD / 2 + r * cellD;
+            const gapX = innerW * 0.15;
+            const halfGap = doorOpenW / 2;
+            const xL = -innerW / 2;
+            const xR = innerW / 2;
+            const leftLen = Math.max(0.5, (gapX - halfGap) - xL);
+            const rightLen = Math.max(0.5, xR - (gapX + halfGap));
+            if (leftLen > 0.4) modelRoot.add(boxMesh(leftLen, wallH, intWallT, xL + leftLen / 2, y0 + wallH / 2, z, intWallMat));
+            if (rightLen > 0.4) modelRoot.add(boxMesh(rightLen, wallH, intWallT, xR - rightLen / 2, y0 + wallH / 2, z, intWallMat));
+            modelRoot.add(boxMesh(doorOpenW + 0.4, Math.max(0.8, wallH - doorOpenH), intWallT, gapX, y0 + doorOpenH + (wallH - doorOpenH) / 2, z, intWallMat));
+            if (p.int_doors !== false) {
+              modelRoot.add(boxMesh(doorOpenW - 0.3, doorOpenH - 0.3, 0.12, gapX, y0 + (doorOpenH - 0.3) / 2, z, doorMat));
+            }
+          }
+        }
+
+        // Stairs
+        if (p.stairs !== false && floors > 1) {
+          const stepCount = Math.max(8, Math.round(floorH / 1.1));
+          const stepH = floorH / stepCount;
+          const stepD = 1.05;
+          const stepW = 4.2;
+          const stairX = -innerW / 2 + stepW / 2 + 1.2;
+          const startZ = -stepCount * stepD * 0.5;
+          for (let f = 0; f < floors - 1; f++) {
+            const baseY = foundH + f * floorH;
+            for (let s = 0; s < stepCount; s++) {
+              const sy = baseY + s * stepH + stepH / 2;
+              const sz = startZ + s * stepD;
+              modelRoot.add(boxMesh(stepW, stepH, stepD * 0.95, stairX, sy, sz, stairMat));
+            }
+            const railH = 3.2;
+            for (let s = 0; s < stepCount; s += 2) {
+              const sy = baseY + s * stepH + stepH;
+              const sz = startZ + s * stepD;
+              modelRoot.add(boxMesh(0.1, railH, 0.1, stairX + stepW / 2 + 0.15, sy + railH / 2, sz, railMat));
+            }
+            modelRoot.add(boxMesh(0.1, 0.12, stepCount * stepD, stairX + stepW / 2 + 0.15, baseY + floorH * 0.55 + railH, startZ + (stepCount * stepD) / 2 - stepD / 2, railMat));
+          }
+        }
       }
 
       // Windows — front and back primarily, sides if deep enough
@@ -1259,14 +1524,21 @@ AIPilotAPI.exportOBJ()</code>
       frameCamera();
       const tris = countTris();
       document.getElementById('modelInfo').innerHTML =
-        `<strong>${floors}F ${style}</strong> · ${width}×${depth} · ${roofType} roof · ~${tris} tris · seed ${seed}`;
+        `<strong>${floors}F ${style}</strong> · ${width}×${depth} · ${roofType} roof${hasInterior ? ' · interior' : ''} · ~${tris} tris · seed ${seed}`;
 
       currentParams = {
         mode: 'building',
         floors, floor_h: floorH, width, depth, style, roof: roofType,
         windows: winPerFloor, doors, win_w: winW, win_h: winH,
+        rooms, wall_t: intWallT,
         porch: !!p.porch, balconies: !!p.balconies, garage: !!p.garage,
         ac: p.ac !== false, foundation: p.foundation !== false, trim: p.trim !== false,
+        interior: hasInterior,
+        stairs: p.stairs !== false,
+        floorslabs: p.floorslabs !== false,
+        int_doors: p.int_doors !== false,
+        lobby: !!(p.lobby || p.checkin || floors >= 8),
+        checkin: !!(p.lobby || p.checkin || floors >= 8),
         seed,
       };
       currentMode = 'building';
@@ -1278,7 +1550,7 @@ AIPilotAPI.exportOBJ()</code>
     // ---------- Parsers ----------
     function detectMode(text) {
       const t = (text || '').toLowerCase();
-      if (/\b(building|house|apartment|office|warehouse|store|shop|tower|condo|residential|commercial|garage|barn)\b/.test(t)) {
+      if (/\b(building|house|apartment|office|warehouse|store|shop|tower|condo|residential|commercial|garage|barn|skyscraper|high-?rise)\b/.test(t)) {
         return 'building';
       }
       if (/\b(street|road|highway|freeway|lane|asphalt|sidewalk|crosswalk|manhole)\b/.test(t)) {
@@ -1373,8 +1645,11 @@ AIPilotAPI.exportOBJ()</code>
         floors: 3, floor_h: 12, width: 28, depth: 36,
         style: 'brick', roof: 'flat',
         windows: 6, doors: 1, win_w: 3.2, win_h: 4.5,
+        rooms: 4, wall_t: 0.4,
         porch: false, balconies: false, garage: false,
         ac: true, foundation: true, trim: true,
+        interior: false, stairs: true, floorslabs: true, int_doors: true,
+        lobby: false, checkin: false,
         seed: Math.floor(Math.random() * 1e6),
       };
 
@@ -1417,6 +1692,41 @@ AIPilotAPI.exportOBJ()</code>
       if (/\bbalcon(y|ies)\b/.test(t)) p.balconies = true;
       if (/\bgarage\b/.test(t)) p.garage = true;
       if (/\bno\s*ac\b|\bno\s*air\b/.test(t)) p.ac = false;
+
+      // interior
+      if (/\binterior\b|\binside\b|\brooms?\b|\bstairs?\b|\bfloor\s*slabs?\b|\bpartitions?\b|\blobby\b|\bcheck-?in\b|\bseats?\b/.test(t)) {
+        p.interior = true;
+      }
+      if (/\bno\s*interior\b|\bexterior\s*only\b|\bshell\s*only\b/.test(t)) p.interior = false;
+      if ((m = t.match(/(\d+)\s*rooms?/))) p.rooms = parseInt(m[1], 10);
+      else if (/\bmany\s*rooms?\b/.test(t)) p.rooms = 8;
+      if (/\bno\s*stairs?\b/.test(t)) p.stairs = false;
+      if (/\bstairs?\b/.test(t)) { p.interior = true; p.stairs = true; }
+      if (/\bno\s*(interior\s*)?doors?\b/.test(t)) p.int_doors = false;
+
+      // lobby / check-in on first floor
+      if (/\blobby\b|\bcheck-?in\b|\breception\b|\bseats?\s*everywhere\b|\bwaiting\s*area\b/.test(t)) {
+        p.interior = true;
+        p.lobby = true;
+        p.checkin = true;
+      }
+
+      // skyscraper / tower defaults
+      if (/\bskyscraper\b|\btower\b|\bhigh-?rise\b|\btall\s*building\b/.test(t)) {
+        p.floors = Math.max(p.floors, 12);
+        if (!/\d+\s*(?:story|stories|floor|floors)/.test(t)) p.floors = 16;
+        p.style = p.style === 'brick' || p.style === 'wood' ? 'modern' : p.style;
+        p.roof = 'flat';
+        p.width = Math.max(p.width, 36);
+        p.depth = Math.max(p.depth, 40);
+        p.windows = Math.max(p.windows, 10);
+        p.interior = true;
+        p.lobby = true;
+        p.checkin = true;
+        p.stairs = true;
+        p.balconies = false;
+        p.floor_h = Math.max(p.floor_h, 12);
+      }
       if (/\bwarehouse\b/.test(t)) {
         p.floors = p.floors === 3 ? 1 : p.floors;
         p.style = p.style === 'brick' ? 'metal' : p.style;
@@ -1483,6 +1793,47 @@ AIPilotAPI.exportOBJ()</code>
         if (/remove\s*balcon|no\s*balcon/.test(t)) p.balconies = false;
         if (/add\s*garage|with\s*garage/.test(t)) p.garage = true;
         if (/remove\s*garage|no\s*garage/.test(t)) p.garage = false;
+
+        // Interior edits
+        if (/add\s*interior|with\s*interior|enable\s*interior|make\s*interior|interior\s*on|\binside\b/.test(t)) {
+          p.interior = true;
+        }
+        if (/remove\s*interior|no\s*interior|exterior\s*only|shell\s*only/.test(t)) {
+          p.interior = false;
+        }
+        if (/add\s*stairs?|with\s*stairs?/.test(t)) { p.interior = true; p.stairs = true; }
+        if (/remove\s*stairs?|no\s*stairs?/.test(t)) p.stairs = false;
+        if (/add\s*rooms?|more\s*rooms?/.test(t)) {
+          p.interior = true;
+          p.rooms = Math.min(12, (p.rooms || 4) + 2);
+        }
+        if (/fewer\s*rooms?|less\s*rooms?/.test(t)) p.rooms = Math.max(1, (p.rooms || 4) - 1);
+        if ((m = t.match(/(\d+)\s*rooms?/))) { p.interior = true; p.rooms = parseInt(m[1], 10); }
+        if (/add\s*(floor\s*)?slabs?|with\s*(floor\s*)?slabs?/.test(t)) { p.interior = true; p.floorslabs = true; }
+        if (/no\s*(floor\s*)?slabs?|remove\s*(floor\s*)?slabs?/.test(t)) p.floorslabs = false;
+        if (/add\s*interior\s*doors?|with\s*interior\s*doors?/.test(t)) { p.interior = true; p.int_doors = true; }
+        if (/no\s*interior\s*doors?|remove\s*interior\s*doors?/.test(t)) p.int_doors = false;
+        if (/\brooms?\b|\bpartitions?\b|\bstairs?\b|\bfloor\s*slabs?\b/.test(t)) p.interior = true;
+
+        if (/add\s*lobby|with\s*lobby|check-?in|reception|seats?\s*everywhere|waiting\s*area/.test(t)) {
+          p.interior = true;
+          p.lobby = true;
+          p.checkin = true;
+        }
+        if (/remove\s*lobby|no\s*lobby/.test(t)) { p.lobby = false; p.checkin = false; }
+
+        if (/skyscraper|tower|high-?rise|make\s*it\s*tall/.test(t)) {
+          p.floors = Math.max(p.floors || 3, 14);
+          p.style = 'modern';
+          p.roof = 'flat';
+          p.width = Math.max(p.width || 28, 36);
+          p.depth = Math.max(p.depth || 36, 40);
+          p.windows = Math.max(p.windows || 6, 10);
+          p.interior = true;
+          p.lobby = true;
+          p.checkin = true;
+          p.stairs = true;
+        }
 
         if (/look|style|realistic|detail/.test(t)) p.seed = Math.floor(Math.random() * 1e6);
         return p;
@@ -1557,6 +1908,12 @@ AIPilotAPI.exportOBJ()</code>
         document.getElementById('b_ac').checked = p.ac !== false;
         document.getElementById('b_foundation').checked = p.foundation !== false;
         document.getElementById('b_trim').checked = p.trim !== false;
+        document.getElementById('b_rooms').value = p.rooms ?? 4;
+        document.getElementById('b_wall_t').value = p.wall_t ?? 0.4;
+        document.getElementById('b_interior').checked = !!p.interior;
+        document.getElementById('b_stairs').checked = p.stairs !== false;
+        document.getElementById('b_floorslabs').checked = p.floorslabs !== false;
+        document.getElementById('b_int_doors').checked = p.int_doors !== false;
       } else {
         document.getElementById('p_length').value = p.length;
         document.getElementById('p_lanes').value = p.lanes;
@@ -1599,6 +1956,12 @@ AIPilotAPI.exportOBJ()</code>
           ac: document.getElementById('b_ac').checked,
           foundation: document.getElementById('b_foundation').checked,
           trim: document.getElementById('b_trim').checked,
+          rooms: +document.getElementById('b_rooms').value,
+          wall_t: +document.getElementById('b_wall_t').value,
+          interior: document.getElementById('b_interior').checked,
+          stairs: document.getElementById('b_stairs').checked,
+          floorslabs: document.getElementById('b_floorslabs').checked,
+          int_doors: document.getElementById('b_int_doors').checked,
           seed: currentParams?.seed ?? Math.floor(Math.random() * 1e6),
         };
       }
@@ -1640,6 +2003,9 @@ AIPilotAPI.exportOBJ()</code>
           p.porch ? 'porch' : null,
           p.balconies ? 'balconies' : null,
           p.garage ? 'garage' : null,
+          p.interior ? `interior (${p.rooms || 4} rooms)` : null,
+          p.interior && (p.lobby || p.checkin) ? 'lobby/check-in' : null,
+          p.interior && p.stairs !== false ? 'stairs' : null,
         ].filter(Boolean).join(' · ');
       }
       return [
@@ -1669,7 +2035,7 @@ AIPilotAPI.exportOBJ()</code>
         if (!/building|house|apartment|office|warehouse/i.test(prompt.value)) {
           prompt.value = '3 story brick apartment building, 28 studs wide, 36 deep, flat roof, many windows, 2 doors';
         }
-        document.getElementById('changeInput').placeholder = 'e.g. "add more floors", "make it wider", "brick facade", "add balcony"';
+        document.getElementById('changeInput').placeholder = 'e.g. "add interior", "add stairs", "4 rooms", "make it wider"';
       } else {
         prompt.placeholder = '4 lane asphalt, 160 studs long, double yellow, sidewalks both sides...';
         document.getElementById('changeInput').placeholder = 'e.g. "add more cracks", "make it 200 studs", "remove sidewalks"';
@@ -1807,7 +2173,7 @@ AIPilotAPI.exportOBJ()</code>
       },
       exportGLB() { document.getElementById('btnExportGLB').click(); },
       exportOBJ() { document.getElementById('btnExportOBJ').click(); },
-      version: '1.2.0-streets-buildings'
+      version: '1.4.0-lobby-skyscraper'
     };
 
     // Initial build (street, same as before)
