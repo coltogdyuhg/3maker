@@ -466,12 +466,13 @@ AIPilotAPI.exportOBJ()</code>
     const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 2000);
     camera.position.set(42, 32, 58);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.12;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -480,9 +481,9 @@ AIPilotAPI.exportOBJ()</code>
     controls.target.set(0, 0.2, 0);
     controls.maxPolarAngle = Math.PI * 0.48;
 
-    const hemi = new THREE.HemisphereLight(0xb8c8e0, 0x3a3028, 0.5);
+    const hemi = new THREE.HemisphereLight(0xc5d4e8, 0x3a3228, 0.62);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff1e0, 1.4);
+    const sun = new THREE.DirectionalLight(0xfff2e4, 1.55);
     sun.position.set(70, 95, 45);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -490,12 +491,16 @@ AIPilotAPI.exportOBJ()</code>
     sun.shadow.camera.far = 320;
     sun.shadow.camera.left = -140;
     sun.shadow.camera.right = 140;
-    sun.shadow.camera.top = 90;
-    sun.shadow.camera.bottom = -90;
+    sun.shadow.bias = -0.00015;
     scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x7a9abb, 0.28);
+    const fill = new THREE.DirectionalLight(0x8aacc8, 0.38);
     fill.position.set(-50, 35, -60);
     scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xb0c4de, 0.22);
+    rim.position.set(20, 40, -80);
+    scene.add(rim);
+    // Soft ambient so transparent glass reads clearly
+    scene.add(new THREE.AmbientLight(0x606878, 0.22));
 
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(900, 900),
@@ -978,44 +983,54 @@ AIPilotAPI.exportOBJ()</code>
       if (style === 'brick') {
         return new THREE.MeshStandardMaterial({
           map: brickTexture,
-          color: 0xd4c4b0,
-          roughness: 0.92,
+          color: 0xc8b09a,
+          roughness: 0.9,
           metalness: 0.02,
+          envMapIntensity: 0.4,
         });
       }
       if (style === 'concrete') {
         return new THREE.MeshStandardMaterial({
           map: concreteTexture,
-          color: 0xb8b8bc,
-          roughness: 0.88,
-          metalness: 0.03,
+          color: 0xb0b0b6,
+          roughness: 0.86,
+          metalness: 0.04,
+          envMapIntensity: 0.35,
         });
       }
       if (style === 'modern') {
         return new THREE.MeshStandardMaterial({
-          color: 0xc8ccd2,
-          roughness: 0.35,
-          metalness: 0.25,
+          color: 0xd0d4da,
+          roughness: 0.28,
+          metalness: 0.32,
+          envMapIntensity: 0.8,
         });
       }
       if (style === 'wood') {
-        return new THREE.MeshStandardMaterial({ color: 0x8b6b45, roughness: 0.82, metalness: 0.02 });
+        return new THREE.MeshStandardMaterial({ color: 0x8a6840, roughness: 0.78, metalness: 0.03, envMapIntensity: 0.3 });
       }
       if (style === 'metal') {
-        return new THREE.MeshStandardMaterial({ color: 0x6a6e76, roughness: 0.45, metalness: 0.55 });
+        return new THREE.MeshStandardMaterial({ color: 0x6a7078, roughness: 0.38, metalness: 0.62, envMapIntensity: 0.9 });
       }
       // stucco
-      return new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.95, metalness: 0 });
+      return new THREE.MeshStandardMaterial({ color: 0xdcd6c8, roughness: 0.94, metalness: 0.01 });
     }
 
-    function glassMat() {
-      return new THREE.MeshStandardMaterial({
-        color: 0x88aacc,
-        roughness: 0.12,
-        metalness: 0.35,
+    function glassMat(modern = false) {
+      // Clearly transparent glass so you can see interior through windows
+      return new THREE.MeshPhysicalMaterial({
+        color: modern ? 0xb8d0e0 : 0x8aacc0,
+        roughness: 0.04,
+        metalness: 0.0,
+        transmission: 0.85,
+        thickness: 0.4,
         transparent: true,
-        opacity: 0.72,
+        opacity: 0.22,
+        ior: 1.45,
+        reflectivity: 0.5,
+        envMapIntensity: 1.0,
         side: THREE.DoubleSide,
+        depthWrite: false,
       });
     }
 
@@ -1053,17 +1068,24 @@ AIPilotAPI.exportOBJ()</code>
       const hasInterior = !!p.interior;
       const rooms = Math.max(1, Math.min(12, +p.rooms || 4));
       const wall = wallMaterial(style);
-      const glass = glassMat();
-      const frameMat = plainMat(0x2a2e34, { metalness: 0.4, roughness: 0.5 });
-      const doorMat = plainMat(0x3a2a1a, { roughness: 0.7 });
-      const trimMat = plainMat(0xe8e4dc, { roughness: 0.7 });
+      const isModern = style === 'modern';
+      const glass = glassMat(isModern);
+      const frameMat = isModern
+        ? plainMat(0x1a1c20, { metalness: 0.7, roughness: 0.28 })
+        : plainMat(0x2e3238, { metalness: 0.35, roughness: 0.45 });
+      const mullionMat = isModern
+        ? plainMat(0x16181c, { metalness: 0.75, roughness: 0.25 })
+        : plainMat(0x3a3e44, { metalness: 0.3, roughness: 0.5 });
+      const doorMat = plainMat(style === 'wood' ? 0x4a3020 : 0x2a2420, { roughness: 0.65, metalness: 0.08 });
+      const trimMat = plainMat(style === 'wood' ? 0xe8dcc8 : 0xece8e0, { roughness: 0.65 });
       const roofM = roofMat(style);
-      const foundMat = plainMat(0x5a5a60, { roughness: 0.95 });
-      const sillMat = plainMat(0x9a9aa0, { roughness: 0.8 });
-      const floorMat = plainMat(0x6a5a48, { roughness: 0.9 });
-      const intWallMat = plainMat(0xd8d4cc, { roughness: 0.92 });
-      const stairMat = plainMat(0x5a5048, { roughness: 0.85 });
-      const railMat = plainMat(0x2a2e34, { metalness: 0.35, roughness: 0.5 });
+      const foundMat = plainMat(0x4a4a50, { roughness: 0.95 });
+      const sillMat = plainMat(0xb0b0b6, { roughness: 0.55, metalness: 0.15 });
+      const floorMat = plainMat(style === 'wood' ? 0x7a5a38 : 0x5a5048, { roughness: 0.85 });
+      const intWallMat = plainMat(0xe4e0d8, { roughness: 0.9 });
+      const stairMat = plainMat(0x6a5a48, { roughness: 0.8 });
+      const railMat = plainMat(0x1e2228, { metalness: 0.55, roughness: 0.35 });
+      const lintelMat = plainMat(0x9a9aa2, { roughness: 0.7, metalness: 0.1 });
 
       // Foundation
       if (p.foundation !== false) {
@@ -1379,43 +1401,69 @@ AIPilotAPI.exportOBJ()</code>
         }
       }
 
-      // Windows — front and back primarily, sides if deep enough
-      const padX = 2.2;
+      // Windows — realistic recessed frames, mullions, transparent glass
+      const padX = 2.4;
       const usableW = width - padX * 2;
-      const frontWins = Math.max(1, Math.min(winPerFloor, Math.floor(usableW / (winW + 1.4))));
-      const sideWins = Math.max(0, Math.min(Math.floor(winPerFloor / 2), Math.floor((depth - 4) / (winW + 1.6))));
+      const frontWins = Math.max(1, Math.min(winPerFloor, Math.floor(usableW / (winW + 1.6))));
+      const sideWins = Math.max(0, Math.min(Math.floor(winPerFloor / 2), Math.floor((depth - 4) / (winW + 1.8))));
 
       function placeWindow(x, y, z, facing) {
         // facing: 0 = front(+z), 1 = back(-z), 2 = left(-x), 3 = right(+x)
-        const depthOff = wallT * 0.55;
-        let wx = x, wy = y, wz = z, rx = 0, ry = 0;
-        if (facing === 0) { wz = depth / 2 + 0.02; }
-        else if (facing === 1) { wz = -depth / 2 - 0.02; ry = Math.PI; }
-        else if (facing === 2) { wx = -width / 2 - 0.02; ry = -Math.PI / 2; }
-        else { wx = width / 2 + 0.02; ry = Math.PI / 2; }
+        const g = new THREE.Group();
+        const recess = hasInterior ? wallT * 0.35 : 0.12;
+        const frameT = isModern ? 0.12 : 0.18;
+        const outerW = winW + (isModern ? 0.28 : 0.45);
+        const outerH = winH + (isModern ? 0.28 : 0.45);
 
-        // frame
-        const frame = boxMesh(winW + 0.35, winH + 0.35, 0.18, wx, wy, wz, frameMat);
-        frame.rotation.y = ry;
-        modelRoot.add(frame);
-        // glass
-        const g = boxMesh(winW, winH, 0.08, wx, wy, wz + (facing === 0 ? 0.06 : facing === 1 ? -0.06 : 0), glass);
-        if (facing === 2 || facing === 3) {
-          g.position.set(wx + (facing === 3 ? 0.06 : -0.06), wy, wz);
-          g.rotation.y = ry;
-        } else {
-          g.rotation.y = ry;
+        // Outer frame (surround)
+        g.add(boxMesh(outerW, frameT, 0.22, 0, outerH / 2 - frameT / 2, 0, frameMat)); // top
+        g.add(boxMesh(outerW, frameT, 0.22, 0, -outerH / 2 + frameT / 2, 0, frameMat)); // bottom
+        g.add(boxMesh(frameT, outerH - frameT * 2, 0.22, -outerW / 2 + frameT / 2, 0, 0, frameMat)); // left
+        g.add(boxMesh(frameT, outerH - frameT * 2, 0.22, outerW / 2 - frameT / 2, 0, 0, frameMat)); // right
+
+        // Inner reveal / recess box (darker)
+        const reveal = plainMat(0x1a1c20, { roughness: 0.8 });
+        g.add(boxMesh(winW + 0.08, winH + 0.08, recess * 0.9, 0, 0, -recess * 0.35, reveal));
+
+        // Transparent glass pane (inset)
+        const glassPane = boxMesh(winW - 0.15, winH - 0.15, 0.06, 0, 0, -recess * 0.15, glass);
+        g.add(glassPane);
+
+        // Mullions (window divisions) — 2x2 or 1x2 depending on size
+        const mullT = isModern ? 0.07 : 0.1;
+        if (winW > 2.5) {
+          g.add(boxMesh(mullT, winH - 0.2, 0.08, 0, 0, -recess * 0.1, mullionMat)); // vertical center
         }
+        if (winH > 3.2) {
+          g.add(boxMesh(winW - 0.2, mullT, 0.08, 0, 0, -recess * 0.1, mullionMat)); // horizontal center
+        }
+        // Extra verticals for wide modern windows
+        if (isModern && winW > 4.5) {
+          g.add(boxMesh(mullT, winH - 0.2, 0.08, -winW * 0.28, 0, -recess * 0.1, mullionMat));
+          g.add(boxMesh(mullT, winH - 0.2, 0.08, winW * 0.28, 0, -recess * 0.1, mullionMat));
+        }
+
+        // Sill (projects outward)
+        const sillDepth = isModern ? 0.28 : 0.42;
+        g.add(boxMesh(outerW + 0.15, 0.14, sillDepth, 0, -outerH / 2 - 0.05, sillDepth * 0.25, sillMat));
+        // Sill underside shadow lip
+        g.add(boxMesh(outerW + 0.1, 0.06, sillDepth * 0.7, 0, -outerH / 2 - 0.14, sillDepth * 0.1, plainMat(0x6a6a70, { roughness: 0.9 })));
+
+        // Lintel / header above (non-modern)
+        if (!isModern) {
+          g.add(boxMesh(outerW + 0.35, 0.28, 0.3, 0, outerH / 2 + 0.2, 0.02, lintelMat));
+        }
+
+        // Position & orient group on the correct face
+        let wx = x, wy = y, wz = z, ry = 0;
+        if (facing === 0) { wz = depth / 2 - (hasInterior ? wallT * 0.15 : -0.05); }
+        else if (facing === 1) { wz = -depth / 2 + (hasInterior ? wallT * 0.15 : -0.05); ry = Math.PI; }
+        else if (facing === 2) { wx = -width / 2 + (hasInterior ? wallT * 0.15 : -0.05); ry = -Math.PI / 2; }
+        else { wx = width / 2 - (hasInterior ? wallT * 0.15 : -0.05); ry = Math.PI / 2; }
+
+        g.position.set(wx, wy, wz);
+        g.rotation.y = ry;
         modelRoot.add(g);
-        // sill
-        const sill = boxMesh(winW + 0.5, 0.18, 0.35, wx, wy - winH / 2 - 0.12, wz + (facing === 0 ? 0.12 : facing === 1 ? -0.12 : 0), sillMat);
-        if (facing === 2 || facing === 3) {
-          sill.position.set(wx + (facing === 3 ? 0.12 : -0.12), wy - winH / 2 - 0.12, wz);
-          sill.rotation.y = ry;
-        } else {
-          sill.rotation.y = ry;
-        }
-        modelRoot.add(sill);
       }
 
       for (let f = 0; f < floors; f++) {
@@ -2224,7 +2272,7 @@ AIPilotAPI.exportOBJ()</code>
       },
       exportGLB() { document.getElementById('btnExportGLB').click(); },
       exportOBJ() { document.getElementById('btnExportOBJ').click(); },
-      version: '1.4.1-interior-fix'
+      version: '1.5.0-realistic-glass'
     };
 
     // Initial build (street, same as before)
