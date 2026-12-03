@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AIPilot Web — Realistic Street Generator</title>
+  <title>AIPilot Web — Streets & Buildings</title>
   <script type="importmap">
   {
     "imports": {
@@ -14,16 +14,15 @@
   </script>
   <style>
     :root {
-      --bg: #0d0f14;
-      --panel: #151922;
-      --panel2: #1c2230;
-      --border: #2a3344;
+      --bg: #0b0d12;
+      --panel: #12151d;
+      --panel2: #1a1f2b;
+      --border: #2a3142;
       --text: #e8edf5;
       --muted: #8b97ad;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
       --success: #22c55e;
-      --warn: #f59e0b;
       --danger: #ef4444;
       --radius: 10px;
       --font: "Inter", system-ui, -apple-system, sans-serif;
@@ -38,8 +37,8 @@
       overflow: hidden;
     }
     #sidebar {
-      width: 380px;
-      min-width: 320px;
+      width: 400px;
+      min-width: 340px;
       background: var(--panel);
       border-right: 1px solid var(--border);
       display: flex;
@@ -47,17 +46,14 @@
       z-index: 10;
     }
     .header {
-      padding: 18px 20px 14px;
+      padding: 16px 18px 12px;
       border-bottom: 1px solid var(--border);
-      background: linear-gradient(180deg, #1a2030 0%, var(--panel) 100%);
+      background: linear-gradient(180deg, #171c28 0%, var(--panel) 100%);
     }
     .header h1 {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 650;
       letter-spacing: -0.02em;
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
     .header h1 span {
       background: linear-gradient(135deg, #60a5fa, #a78bfa);
@@ -65,120 +61,122 @@
       -webkit-text-fill-color: transparent;
     }
     .header p {
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       color: var(--muted);
       margin-top: 4px;
       line-height: 1.4;
     }
+    .mode-tabs {
+      display: flex;
+      gap: 0;
+      padding: 0 12px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .mode-tabs button {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      padding: 10px 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 0;
+    }
+    .mode-tabs button:hover { color: var(--text); background: rgba(59,130,246,0.06); }
+    .mode-tabs button.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+      background: rgba(59,130,246,0.08);
+    }
     .section {
-      padding: 14px 18px;
+      padding: 12px 16px;
       border-bottom: 1px solid var(--border);
     }
     .section label {
       display: block;
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: var(--muted);
-      margin-bottom: 8px;
+      margin-bottom: 7px;
     }
-    textarea {
+    textarea, input[type="text"], input[type="number"], select {
       width: 100%;
-      min-height: 110px;
       background: var(--panel2);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
+      border-radius: 8px;
       color: var(--text);
-      padding: 12px;
-      font-size: 0.9rem;
-      line-height: 1.45;
-      resize: vertical;
+      padding: 9px 11px;
+      font-size: 0.86rem;
       font-family: inherit;
     }
-    textarea:focus { outline: none; border-color: var(--accent); }
-    textarea::placeholder { color: #5a6578; }
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
+    textarea { min-height: 88px; resize: vertical; line-height: 1.4; }
+    textarea:focus, input:focus, select:focus { outline: none; border-color: var(--accent); }
+    .btn-row { display: flex; gap: 8px; margin-top: 9px; }
     button {
       flex: 1;
       background: var(--accent);
       color: white;
       border: none;
       border-radius: 8px;
-      padding: 11px 14px;
-      font-size: 0.88rem;
+      padding: 10px 12px;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
       transition: background 0.15s;
     }
     button:hover { background: var(--accent-hover); }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
     button.secondary {
       background: var(--panel2);
       border: 1px solid var(--border);
       color: var(--text);
     }
-    button.secondary:hover { background: #252d3d; }
+    button.secondary:hover { background: #242b3a; }
     button.success { background: #16a34a; }
     button.success:hover { background: #15803d; }
     .params-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      gap: 8px;
     }
-    .param {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
+    .param { display: flex; flex-direction: column; gap: 3px; }
     .param label {
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       margin-bottom: 0;
       text-transform: none;
       letter-spacing: 0;
       color: var(--muted);
     }
-    .param input, .param select {
-      background: var(--panel2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text);
-      padding: 7px 9px;
-      font-size: 0.85rem;
-    }
-    .param input:focus, .param select:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
     .checks {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px 14px;
-      margin-top: 4px;
+      gap: 7px 12px;
+      margin-top: 8px;
     }
     .checks label {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.82rem;
+      gap: 5px;
+      font-size: 0.8rem;
       color: var(--text);
       text-transform: none;
       letter-spacing: 0;
       margin: 0;
       cursor: pointer;
     }
-    .checks input { accent-color: var(--accent); width: 15px; height: 15px; }
+    .checks input { accent-color: var(--accent); width: 14px; height: 14px; }
     #status {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
-      padding: 10px 18px;
-      background: #11151d;
+      padding: 9px 16px;
+      background: #0e1118;
       border-bottom: 1px solid var(--border);
-      min-height: 40px;
+      min-height: 38px;
       line-height: 1.4;
     }
     #status strong { color: var(--success); }
@@ -187,185 +185,245 @@
     .api-box {
       background: var(--panel2);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px;
-      margin-top: 6px;
+      border-radius: 8px;
+      padding: 11px;
     }
-    .api-box input {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text);
-      padding: 8px 10px;
-      font-size: 0.82rem;
-      margin-bottom: 8px;
+    .api-box code {
+      font-size: 0.72rem;
+      background: #0b0d12;
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #93c5fd;
     }
     .api-box small {
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       color: var(--muted);
       display: block;
-      line-height: 1.35;
+      line-height: 1.4;
+      margin-top: 6px;
     }
     #viewer {
       flex: 1;
       position: relative;
-      background: #0a0c10;
+      background: #080a0e;
     }
-    #canvas-container {
-      width: 100%;
-      height: 100%;
-    }
+    #canvas-container { width: 100%; height: 100%; }
     .viewer-overlay {
       position: absolute;
-      top: 14px;
-      left: 14px;
-      right: 14px;
+      top: 12px;
+      left: 12px;
+      right: 12px;
       display: flex;
       justify-content: space-between;
       pointer-events: none;
       z-index: 5;
     }
     .badge {
-      background: rgba(15, 18, 26, 0.85);
+      background: rgba(12, 15, 22, 0.88);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 12px;
-      font-size: 0.78rem;
+      padding: 6px 11px;
+      font-size: 0.75rem;
       color: var(--muted);
       backdrop-filter: blur(8px);
       pointer-events: auto;
     }
     .badge strong { color: var(--text); }
-    .controls-hint {
-      position: absolute;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(15, 18, 26, 0.8);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 6px 16px;
-      font-size: 0.72rem;
-      color: var(--muted);
-      backdrop-filter: blur(6px);
-      white-space: nowrap;
-    }
     .export-bar {
       position: absolute;
-      bottom: 16px;
-      right: 16px;
+      bottom: 14px;
+      right: 14px;
       display: flex;
-      gap: 8px;
+      gap: 7px;
       z-index: 5;
     }
     .export-bar button {
       flex: none;
-      padding: 9px 14px;
-      font-size: 0.8rem;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+      padding: 8px 13px;
+      font-size: 0.78rem;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.45);
     }
     .examples {
       display: flex;
       flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
+      gap: 5px;
+      margin-top: 7px;
     }
     .examples button {
       flex: none;
-      padding: 5px 10px;
-      font-size: 0.72rem;
+      padding: 4px 9px;
+      font-size: 0.7rem;
       background: transparent;
       border: 1px solid var(--border);
       color: var(--muted);
-      border-radius: 20px;
+      border-radius: 16px;
     }
     .examples button:hover {
       border-color: var(--accent);
       color: var(--text);
       background: rgba(59,130,246,0.1);
     }
-    #understood {
-      font-size: 0.8rem;
-      line-height: 1.45;
-      color: var(--muted);
-      max-height: 90px;
-      overflow-y: auto;
+    .change-box {
+      display: flex;
+      gap: 7px;
+      margin-top: 6px;
     }
-    #understood b { color: #93c5fd; }
+    .change-box input { flex: 1; }
+    .change-box button { flex: none; width: auto; padding: 9px 14px; }
+    .scrollable { flex: 1; overflow-y: auto; }
+    .mode-panel { display: none; }
+    .mode-panel.active { display: block; }
+    .params-panel { display: none; }
+    .params-panel.active { display: block; }
   </style>
 </head>
 <body>
   <aside id="sidebar">
     <div class="header">
       <h1><span>AIPilot Web</span></h1>
-      <p>Describe a street or model with real dimensions. Local parametric builder gives accurate, Roblox-ready geometry. Hook your own API later for full intelligence.</p>
+      <p>Realistic parametric streets &amp; buildings. Accurate stud dimensions for Roblox / AIPilot.</p>
+    </div>
+
+    <div class="mode-tabs">
+      <button type="button" id="tabStreet" class="active">Street</button>
+      <button type="button" id="tabBuilding">Building</button>
     </div>
 
     <div class="section">
-      <label>Describe what to build</label>
-      <textarea id="prompt" placeholder="Example: 4 lane asphalt street, 180 studs long, double yellow center lines, sidewalks both sides, two crosswalks, a few manholes and street lights, slightly worn surface with cracks">4 lane asphalt street, 160 studs long, double yellow center, white edge lines, sidewalks, 2 crosswalks, manholes, 4 street lights, some cracks and patches</textarea>
-      <div class="examples">
-        <button type="button" data-ex="2 lane concrete road, 80 studs, single yellow center, sidewalks, bike lane one side">2-lane + bike</button>
-        <button type="button" data-ex="6 lane highway style asphalt, 250 studs long, no sidewalks, double yellow, edge lines, parking both sides">Highway + parking</button>
-        <button type="button" data-ex="old cracked 3 lane street 120 long, dirt patches, potholes, sidewalks, drains">Worn street</button>
+      <label id="promptLabel">Describe the street</label>
+      <textarea id="prompt" placeholder="4 lane asphalt, 160 studs long, double yellow, sidewalks both sides, 2 crosswalks, manholes, 4 street lights, realistic cracks and wear">4 lane asphalt street, 160 studs long, double yellow center, white edge lines, sidewalks, 2 crosswalks, manholes, 4 street lights, realistic cracks and patches</textarea>
+      <div class="examples" id="streetExamples">
+        <button type="button" data-ex="2 lane concrete, 90 studs, single yellow, sidewalks, bike lane, light cracks">2-lane + bike</button>
+        <button type="button" data-ex="6 lane highway asphalt 240 studs, no sidewalks, double yellow, edge lines, parking both sides">Highway</button>
+        <button type="button" data-ex="old worn 3 lane street 130 long, heavy cracks, potholes, sidewalks, drains, 2 lights">Worn street</button>
+      </div>
+      <div class="examples" id="buildingExamples" style="display:none;">
+        <button type="button" data-ex="3 story brick apartment building, 28 studs wide, 36 deep, flat roof, many windows, 2 doors">Brick apt</button>
+        <button type="button" data-ex="5 floor modern concrete office, 40 wide, glass windows, flat roof, entrance awning">Office</button>
+        <button type="button" data-ex="2 story wood residential house, pitched roof, 24 wide, porch, garage">House</button>
+        <button type="button" data-ex="warehouse 1 story, 60 wide, 80 deep, metal, few windows, large roll door">Warehouse</button>
       </div>
       <div class="btn-row">
-        <button id="btnGenerate">Generate Accurate Model</button>
-        <button id="btnParse" class="secondary">Parse Only</button>
-      </div>
-    </div>
-
-    <div class="section" style="flex:1; overflow-y:auto;">
-      <label>Parsed parameters (editable)</label>
-      <div class="params-grid" id="paramsGrid">
-        <div class="param"><label>Length (studs)</label><input type="number" id="p_length" value="160" min="10" max="400" step="1"></div>
-        <div class="param"><label>Lanes</label><input type="number" id="p_lanes" value="4" min="1" max="8" step="1"></div>
-        <div class="param"><label>Lane width</label><input type="number" id="p_lane_width" value="6" min="3" max="10" step="0.5"></div>
-        <div class="param"><label>Sidewalk width</label><input type="number" id="p_sidewalk_width" value="5" min="2" max="12" step="0.5"></div>
-        <div class="param">
-          <label>Center line</label>
-          <select id="p_center_line">
-            <option value="double_yellow">Double yellow</option>
-            <option value="single_yellow">Single yellow</option>
-            <option value="dashed_white">Dashed white</option>
-            <option value="none">None</option>
-          </select>
-        </div>
-        <div class="param">
-          <label>Surface</label>
-          <select id="p_surface">
-            <option value="asphalt">Asphalt</option>
-            <option value="concrete">Concrete</option>
-            <option value="dirt">Dirt</option>
-            <option value="brick">Brick</option>
-          </select>
-        </div>
-        <div class="param"><label>Crosswalks</label><input type="number" id="p_crosswalks" value="2" min="0" max="6" step="1"></div>
-        <div class="param"><label>Manholes</label><input type="number" id="p_manholes" value="2" min="0" max="8" step="1"></div>
-        <div class="param"><label>Drains</label><input type="number" id="p_drains" value="2" min="0" max="10" step="1"></div>
-        <div class="param"><label>Street lights</label><input type="number" id="p_lights" value="4" min="0" max="20" step="1"></div>
-        <div class="param"><label>Cracks</label><input type="number" id="p_cracks" value="4" min="0" max="20" step="1"></div>
-        <div class="param"><label>Patches / potholes</label><input type="number" id="p_patches" value="3" min="0" max="15" step="1"></div>
-      </div>
-      <div class="checks" style="margin-top:12px;">
-        <label><input type="checkbox" id="p_sidewalk" checked> Sidewalks</label>
-        <label><input type="checkbox" id="p_curb" checked> Curbs</label>
-        <label><input type="checkbox" id="p_edge_lines" checked> Edge lines</label>
-        <label><input type="checkbox" id="p_parking"> Parking</label>
-        <label><input type="checkbox" id="p_bike_lane"> Bike lane</label>
-        <label><input type="checkbox" id="p_grass_strip"> Grass strip</label>
+        <button id="btnGenerate">Generate</button>
+        <button id="btnParse" class="secondary">Parse only</button>
       </div>
     </div>
 
     <div class="section">
-      <label>Your own API (optional)</label>
+      <label>Make a change (iterative)</label>
+      <div class="change-box">
+        <input type="text" id="changeInput" placeholder='e.g. "add more floors", "make it wider", "add windows", "brick facade"' />
+        <button id="btnChange">Apply</button>
+      </div>
+      <small style="font-size:0.7rem;color:var(--muted);display:block;margin-top:5px;line-height:1.35;">
+        Changes the current model instead of starting over. Works with natural language.
+      </small>
+    </div>
+
+    <div class="section scrollable">
+      <label>Parameters (live)</label>
+
+      <!-- STREET PARAMS (unchanged) -->
+      <div class="params-panel active" id="streetParams">
+        <div class="params-grid" id="paramsGrid">
+          <div class="param"><label>Length (studs)</label><input type="number" id="p_length" value="160" min="10" max="400" step="1"></div>
+          <div class="param"><label>Lanes</label><input type="number" id="p_lanes" value="4" min="1" max="8" step="1"></div>
+          <div class="param"><label>Lane width</label><input type="number" id="p_lane_width" value="6" min="3" max="10" step="0.5"></div>
+          <div class="param"><label>Sidewalk width</label><input type="number" id="p_sidewalk_width" value="5" min="2" max="12" step="0.5"></div>
+          <div class="param">
+            <label>Center line</label>
+            <select id="p_center_line">
+              <option value="double_yellow">Double yellow</option>
+              <option value="single_yellow">Single yellow</option>
+              <option value="dashed_white">Dashed white</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <div class="param">
+            <label>Surface</label>
+            <select id="p_surface">
+              <option value="asphalt">Asphalt</option>
+              <option value="concrete">Concrete</option>
+              <option value="dirt">Dirt</option>
+              <option value="brick">Brick</option>
+            </select>
+          </div>
+          <div class="param"><label>Crosswalks</label><input type="number" id="p_crosswalks" value="2" min="0" max="6" step="1"></div>
+          <div class="param"><label>Manholes</label><input type="number" id="p_manholes" value="3" min="0" max="8" step="1"></div>
+          <div class="param"><label>Drains</label><input type="number" id="p_drains" value="3" min="0" max="10" step="1"></div>
+          <div class="param"><label>Street lights</label><input type="number" id="p_lights" value="4" min="0" max="20" step="1"></div>
+          <div class="param"><label>Cracks (intensity)</label><input type="number" id="p_cracks" value="7" min="0" max="25" step="1"></div>
+          <div class="param"><label>Patches / potholes</label><input type="number" id="p_patches" value="4" min="0" max="15" step="1"></div>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="p_sidewalk" checked> Sidewalks</label>
+          <label><input type="checkbox" id="p_curb" checked> Curbs</label>
+          <label><input type="checkbox" id="p_edge_lines" checked> Edge lines</label>
+          <label><input type="checkbox" id="p_parking"> Parking</label>
+          <label><input type="checkbox" id="p_bike_lane"> Bike lane</label>
+          <label><input type="checkbox" id="p_grass_strip"> Grass strip</label>
+        </div>
+      </div>
+
+      <!-- BUILDING PARAMS -->
+      <div class="params-panel" id="buildingParams">
+        <div class="params-grid" id="bParamsGrid">
+          <div class="param"><label>Floors</label><input type="number" id="b_floors" value="3" min="1" max="20" step="1"></div>
+          <div class="param"><label>Floor height</label><input type="number" id="b_floor_h" value="12" min="8" max="20" step="0.5"></div>
+          <div class="param"><label>Width (studs)</label><input type="number" id="b_width" value="28" min="10" max="120" step="1"></div>
+          <div class="param"><label>Depth (studs)</label><input type="number" id="b_depth" value="36" min="10" max="120" step="1"></div>
+          <div class="param">
+            <label>Style</label>
+            <select id="b_style">
+              <option value="brick">Brick</option>
+              <option value="concrete">Concrete</option>
+              <option value="modern">Modern / Glass</option>
+              <option value="wood">Wood / Residential</option>
+              <option value="metal">Metal / Industrial</option>
+              <option value="stucco">Stucco</option>
+            </select>
+          </div>
+          <div class="param">
+            <label>Roof</label>
+            <select id="b_roof">
+              <option value="flat">Flat</option>
+              <option value="pitched">Pitched</option>
+              <option value="hip">Hip</option>
+              <option value="shed">Shed</option>
+            </select>
+          </div>
+          <div class="param"><label>Windows / floor</label><input type="number" id="b_windows" value="6" min="0" max="24" step="1"></div>
+          <div class="param"><label>Doors</label><input type="number" id="b_doors" value="1" min="0" max="4" step="1"></div>
+          <div class="param"><label>Window width</label><input type="number" id="b_win_w" value="3.2" min="1.5" max="8" step="0.2"></div>
+          <div class="param"><label>Window height</label><input type="number" id="b_win_h" value="4.5" min="2" max="10" step="0.2"></div>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="b_porch"> Porch / canopy</label>
+          <label><input type="checkbox" id="b_balconies"> Balconies</label>
+          <label><input type="checkbox" id="b_garage"> Garage</label>
+          <label><input type="checkbox" id="b_ac" checked> AC units</label>
+          <label><input type="checkbox" id="b_foundation" checked> Foundation</label>
+          <label><input type="checkbox" id="b_trim" checked> Trim / details</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <label>API for your Roblox / AIPilot software</label>
       <div class="api-box">
-        <input type="text" id="apiUrl" placeholder="https://your-server.com/generate or leave empty" />
-        <input type="text" id="apiKey" placeholder="API key / Bearer token (optional)" />
+        <div style="font-size:0.8rem;margin-bottom:6px;">
+          This page exposes <code>window.AIPilotAPI</code>
+        </div>
+        <code style="display:block;white-space:pre-wrap;line-height:1.45;">// From your software / plugin:
+AIPilotAPI.generate(prompt)
+AIPilotAPI.applyChange(text)
+AIPilotAPI.getParams()
+AIPilotAPI.setParams(obj)
+AIPilotAPI.setMode('street'|'building')
+AIPilotAPI.exportGLB()
+AIPilotAPI.exportOBJ()</code>
         <small>
-          When set, the site POSTs <code>{"prompt":"..."}</code> and expects JSON with the same parameter names (length, lanes, …).
-          Local parser is used as fallback. This is how you connect the accuracy brain from your AIPilot desktop tool later.
+          Detects street vs building from the prompt. Your desktop AIPilot / Roblox plugin can drive this page directly.
         </small>
       </div>
     </div>
@@ -374,18 +432,17 @@
   <main id="viewer">
     <div class="viewer-overlay">
       <div class="badge" id="modelInfo">No model yet</div>
-      <div class="badge">Orbit: drag · Zoom: scroll · Pan: right-drag</div>
+      <div class="badge">Orbit · Zoom · Pan</div>
     </div>
     <div id="canvas-container"></div>
-    <div class="controls-hint">Accurate parametric street · units ≈ Roblox studs · export ready for Studio / Blender</div>
     <div class="export-bar">
       <button id="btnExportGLB" class="secondary" disabled>Export GLB</button>
       <button id="btnExportOBJ" class="secondary" disabled>Export OBJ</button>
-      <button id="btnRegen" class="success" disabled>Rebuild</button>
+      <button id="btnRegen" class="success" disabled>New seed</button>
     </div>
   </main>
 
-  <div id="status">Ready. Type a description or tweak parameters, then Generate.</div>
+  <div id="status">Ready. Switch to Building tab or describe a building to generate one.</div>
 
   <script type="module">
     import * as THREE from 'three';
@@ -393,357 +450,265 @@
     import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
     import { OBJExporter } from 'three/addons/exporters/OBJExporter.js';
 
-    // ---------- Scene setup ----------
+    // ---------- Scene ----------
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0c10);
-    scene.fog = new THREE.Fog(0x0a0c10, 80, 420);
+    scene.background = new THREE.Color(0x080a0e);
+    scene.fog = new THREE.Fog(0x080a0e, 90, 480);
 
-    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2000);
-    camera.position.set(40, 35, 55);
+    const camera = new THREE.PerspectiveCamera(48, 1, 0.1, 2000);
+    camera.position.set(42, 32, 58);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMappingExposure = 1.08;
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.target.set(0, 0, 0);
-    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.dampingFactor = 0.07;
+    controls.target.set(0, 0.2, 0);
+    controls.maxPolarAngle = Math.PI * 0.48;
 
-    // Lights
-    const hemi = new THREE.HemisphereLight(0xb1c4e0, 0x3a3028, 0.55);
+    const hemi = new THREE.HemisphereLight(0xb8c8e0, 0x3a3028, 0.5);
     scene.add(hemi);
-    const sun = new THREE.DirectionalLight(0xfff2e0, 1.35);
-    sun.position.set(60, 90, 40);
+    const sun = new THREE.DirectionalLight(0xfff1e0, 1.4);
+    sun.position.set(70, 95, 45);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.near = 10;
-    sun.shadow.camera.far = 300;
-    sun.shadow.camera.left = -120;
-    sun.shadow.camera.right = 120;
-    sun.shadow.camera.top = 80;
-    sun.shadow.camera.bottom = -80;
+    sun.shadow.camera.near = 8;
+    sun.shadow.camera.far = 320;
+    sun.shadow.camera.left = -140;
+    sun.shadow.camera.right = 140;
+    sun.shadow.camera.top = 90;
+    sun.shadow.camera.bottom = -90;
     scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x88aacc, 0.25);
-    fill.position.set(-40, 30, -50);
+    const fill = new THREE.DirectionalLight(0x7a9abb, 0.28);
+    fill.position.set(-50, 35, -60);
     scene.add(fill);
 
-    // Ground plane (subtle)
-    const groundGeo = new THREE.PlaneGeometry(800, 800);
-    const groundMat = new THREE.MeshStandardMaterial({ color: 0x1a1e28, roughness: 1, metalness: 0 });
-    const ground = new THREE.Mesh(groundGeo, groundMat);
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(900, 900),
+      new THREE.MeshStandardMaterial({ color: 0x141820, roughness: 1, metalness: 0 })
+    );
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.05;
+    ground.position.y = -0.08;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    // Grid helper (very subtle)
-    const grid = new THREE.GridHelper(200, 40, 0x2a3344, 0x1c2433);
-    grid.position.y = 0.01;
+    const grid = new THREE.GridHelper(220, 44, 0x252b38, 0x181e28);
+    grid.position.y = 0.005;
     scene.add(grid);
 
     let modelRoot = new THREE.Group();
     scene.add(modelRoot);
     let currentParams = null;
+    let currentMode = 'street'; // 'street' | 'building'
+    let asphaltTexture = null;
+    let concreteTexture = null;
+    let brickTexture = null;
 
     function resize() {
-      const w = container.clientWidth;
-      const h = container.clientHeight;
+      const w = container.clientWidth, h = container.clientHeight;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     }
     window.addEventListener('resize', resize);
     resize();
-
-    function animate() {
+    (function animate() {
       requestAnimationFrame(animate);
       controls.update();
       renderer.render(scene, camera);
+    })();
+
+    // ---------- Procedural textures ----------
+    function makeNoiseTexture(size, baseRGB, opts = {}) {
+      const { stones = true, variation = 28, stoneCount = 1800, stoneSize = 1.4 } = opts;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const img = ctx.createImageData(size, size);
+      const data = img.data;
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const n1 = (Math.sin(x * 0.07) * Math.cos(y * 0.09) + 1) * 0.5;
+          const n2 = (Math.sin(x * 0.19 + 1.7) * Math.cos(y * 0.15) + 1) * 0.5;
+          const n3 = ((x * 12.9898 + y * 78.233) % 1);
+          const n = (n1 * 0.45 + n2 * 0.35 + n3 * 0.2);
+          const v = variation * (n - 0.5);
+          data[i]     = Math.max(0, Math.min(255, baseRGB[0] + v));
+          data[i + 1] = Math.max(0, Math.min(255, baseRGB[1] + v * 0.95));
+          data[i + 2] = Math.max(0, Math.min(255, baseRGB[2] + v * 0.9));
+          data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      if (stones) {
+        for (let s = 0; s < stoneCount; s++) {
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+          const r = (0.4 + Math.random() * stoneSize);
+          const bright = Math.random() > 0.55;
+          const g = bright ? 55 + Math.random() * 70 : 18 + Math.random() * 30;
+          ctx.fillStyle = `rgb(${g},${g * 0.97},${g * 0.94})`;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.globalAlpha = 0.12;
+      for (let i = 0; i < 14; i++) {
+        const y = Math.random() * size;
+        ctx.strokeStyle = '#0a0a0c';
+        ctx.lineWidth = 1 + Math.random() * 3;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        for (let x = 0; x < size; x += 8) {
+          ctx.lineTo(x, y + Math.sin(x * 0.04 + i) * 3);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
     }
-    animate();
 
-    // ---------- Materials (match AIPilot blender_lib surfaces) ----------
-    const SURFACES = {
-      asphalt:  { color: 0x2b2b30, metalness: 0.04, roughness: 0.92 },
-      concrete: { color: 0x808085, metalness: 0.02, roughness: 0.88 },
-      dirt:     { color: 0x5c452b, metalness: 0.0,  roughness: 1.0 },
-      brick:    { color: 0x783828, metalness: 0.0,  roughness: 0.9 },
-    };
+    function makeBrickTexture(size = 512) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      // mortar base
+      ctx.fillStyle = '#8a8680';
+      ctx.fillRect(0, 0, size, size);
+      const bw = 28, bh = 12, gap = 3;
+      for (let row = 0; row < size / (bh + gap) + 1; row++) {
+        const offset = (row % 2) * (bw * 0.5);
+        for (let col = -1; col < size / (bw + gap) + 1; col++) {
+          const x = col * (bw + gap) + offset;
+          const y = row * (bh + gap);
+          const r = 110 + Math.random() * 45;
+          const g = 55 + Math.random() * 30;
+          const b = 45 + Math.random() * 25;
+          ctx.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+          ctx.fillRect(x, y, bw, bh);
+          // slight edge darken
+          ctx.fillStyle = 'rgba(0,0,0,0.08)';
+          ctx.fillRect(x, y + bh - 1.5, bw, 1.5);
+          ctx.fillRect(x + bw - 1.5, y, 1.5, bh);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.repeat.set(4, 6);
+      return tex;
+    }
 
-    function mat(hex, { metalness = 0.05, roughness = 0.85, colorMult = 1 } = {}) {
-      const c = new THREE.Color(hex);
-      c.multiplyScalar(colorMult);
-      return new THREE.MeshStandardMaterial({
-        color: c,
-        metalness,
-        roughness,
-        flatShading: false,
-      });
+    function ensureTextures() {
+      if (!asphaltTexture) {
+        asphaltTexture = makeNoiseTexture(512, [38, 38, 42], { stones: true, variation: 26, stoneCount: 2200, stoneSize: 1.6 });
+        asphaltTexture.repeat.set(8, 2.2);
+      }
+      if (!concreteTexture) {
+        concreteTexture = makeNoiseTexture(512, [155, 155, 160], { stones: true, variation: 18, stoneCount: 900, stoneSize: 1.1 });
+        concreteTexture.repeat.set(5, 1.6);
+      }
+      if (!brickTexture) {
+        brickTexture = makeBrickTexture(512);
+      }
+    }
+
+    function roadMaterial(surface, tone = 1) {
+      ensureTextures();
+      if (surface === 'asphalt') {
+        return new THREE.MeshStandardMaterial({
+          map: asphaltTexture,
+          color: new THREE.Color(0x9a9aa0).multiplyScalar(tone),
+          roughness: 0.93,
+          metalness: 0.03,
+        });
+      }
+      if (surface === 'concrete') {
+        return new THREE.MeshStandardMaterial({
+          map: concreteTexture,
+          color: new THREE.Color(0xc0c0c4).multiplyScalar(tone),
+          roughness: 0.88,
+          metalness: 0.02,
+        });
+      }
+      if (surface === 'dirt') {
+        return new THREE.MeshStandardMaterial({ color: 0x5c452b, roughness: 1, metalness: 0 });
+      }
+      return new THREE.MeshStandardMaterial({ color: 0x783828, roughness: 0.9, metalness: 0 });
+    }
+
+    function plainMat(hex, { metalness = 0.05, roughness = 0.85 } = {}) {
+      return new THREE.MeshStandardMaterial({ color: hex, metalness, roughness });
     }
 
     // ---------- Geometry helpers ----------
     function boxMesh(w, h, d, x, y, z, material) {
-      const g = new THREE.BoxGeometry(w, h, d);
-      const m = new THREE.Mesh(g, material);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    }
+    function cylMesh(rTop, rBot, h, seg, x, y, z, material) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, seg), material);
       m.position.set(x, y, z);
       m.castShadow = true;
       m.receiveShadow = true;
       return m;
     }
 
-    function cylMesh(r, h, seg, x, y, z, material) {
-      const g = new THREE.CylinderGeometry(r, r, h, seg);
-      const m = new THREE.Mesh(g, material);
-      m.position.set(x, y, z);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      return m;
-    }
-
-    // Simple seeded RNG so the same params + seed give the same details
     function mulberry32(a) {
-      return function() {
-        let t = a += 0x6D2B79F5;
-        t = Math.imul(t ^ t >>> 15, t | 1);
-        t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      return function () {
+        let t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
     }
 
-    // ---------- Core: parametric street (ported + adapted from blender_lib.street) ----------
-    function buildStreet(p) {
+    function clearModel() {
       while (modelRoot.children.length) {
         const c = modelRoot.children[0];
         modelRoot.remove(c);
-        if (c.geometry) c.geometry.dispose();
-        if (c.material) {
-          if (Array.isArray(c.material)) c.material.forEach(m => m.dispose());
-          else c.material.dispose();
-        }
-      }
-
-      const length = Math.max(10, Math.min(400, +p.length || 120));
-      const lanes = Math.max(1, Math.min(8, +p.lanes || 2));
-      const laneW = Math.max(3, Math.min(10, +p.lane_width || 6));
-      const swW = Math.max(2, Math.min(12, +p.sidewalk_width || 5));
-      const surface = p.surface || 'asphalt';
-      const surf = SURFACES[surface] || SURFACES.asphalt;
-      const seed = p.seed != null ? p.seed : Math.floor(Math.random() * 1e6);
-      const rng = mulberry32(seed);
-
-      const RH = 0.4;           // road thickness
-      const CH = 0.5;           // curb height
-      const parkW = p.parking ? 2.6 : 0;
-      const bikeW = p.bike_lane ? 2.2 : 0;
-      const travel = lanes * laneW;
-      const half = travel / 2 + parkW + bikeW;
-      const top = RH;
-      const x0 = -length / 2;
-      const x1 = length / 2;
-      const tone = 1 + (rng() - 0.5) * 0.12;
-
-      const roadMat = mat(surf.color, { metalness: surf.metalness, roughness: surf.roughness, colorMult: tone });
-      const curbMat = mat(0x666670, { roughness: 0.9 });
-      const sideMat = mat(0xa0a0a8, { roughness: 0.88 });
-      const yellowMat = mat(0xe8c820, { roughness: 0.55, metalness: 0.1 });
-      const whiteMat = mat(0xe8e8e8, { roughness: 0.6 });
-      const darkMetal = mat(0x2a2a2e, { metalness: 0.7, roughness: 0.4 });
-      const coverMat = mat(0x222226, { metalness: 0.65, roughness: 0.45 });
-      const lightPole = mat(0x181a1c, { metalness: 0.6, roughness: 0.35 });
-      const lampGlass = mat(0xffd080, { metalness: 0.2, roughness: 0.3 });
-      lampGlass.emissive = new THREE.Color(0xffc060);
-      lampGlass.emissiveIntensity = 0.6;
-      const crackMat = mat(0x1a1a1e, { roughness: 1 });
-      const patchMat = mat(0x3a3a40, { roughness: 0.95 });
-
-      // Road slab
-      modelRoot.add(boxMesh(length, RH, half * 2, 0, RH / 2, 0, roadMat));
-
-      // Parking lanes (if any)
-      if (p.parking) {
-        const parkMat = mat(0x25252a, { roughness: 0.9 });
-        for (const s of [-1, 1]) {
-          const z = s * (travel / 2 + parkW / 2);
-          modelRoot.add(boxMesh(length, 0.05, parkW * 0.95, 0, top + 0.02, z, parkMat));
-        }
-      }
-
-      // Bike lane
-      if (p.bike_lane) {
-        const bikeMat = mat(0x26733f, { roughness: 0.9 });
-        for (const s of [-1, 1]) {
-          const z = s * (travel / 2 + parkW + bikeW / 2);
-          modelRoot.add(boxMesh(length, 0.03, bikeW * 0.9, 0, top + 0.015, z, bikeMat));
-        }
-      }
-
-      // Curbs + sidewalks
-      if (p.sidewalk || p.curb) {
-        for (const s of [-1, 1]) {
-          const edge = s * half;
-          // curb
-          if (p.curb) {
-            const cz = edge + s * 0.22;
-            modelRoot.add(boxMesh(length, CH, 0.45, 0, RH + CH / 2, cz, curbMat));
-          }
-          // sidewalk
-          if (p.sidewalk) {
-            const sz = edge + s * (0.45 + swW / 2);
-            modelRoot.add(boxMesh(length, RH + CH, swW, 0, (RH + CH) / 2, sz, sideMat));
-            // expansion joints
-            for (let x = x0 + 4; x < x1 - 2; x += 4 + rng() * 1.5) {
-              modelRoot.add(boxMesh(0.08, 0.04, swW * 0.98, x, RH + CH + 0.02, sz, mat(0x707078, { roughness: 0.95 })));
+        c.traverse?.(obj => {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) {
+            if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+            else if (obj.material.map !== asphaltTexture && obj.material.map !== concreteTexture && obj.material.map !== brickTexture) {
+              obj.material.dispose();
             }
           }
-        }
+        });
       }
+    }
 
-      // Grass strip between curb and sidewalk (optional)
-      if (p.grass_strip && p.sidewalk) {
-        const grass = mat(0x2d5a2a, { roughness: 1 });
-        for (const s of [-1, 1]) {
-          const gz = s * (half + 0.9);
-          modelRoot.add(boxMesh(length, 0.15, 1.2, 0, 0.08, gz, grass));
-        }
-      }
-
-      // Center lines
-      const markH = 0.025;
-      if (p.center_line === 'double_yellow') {
-        const gap = 0.18;
-        modelRoot.add(boxMesh(length * 0.98, markH, 0.12, 0, top + markH / 2, -gap, yellowMat));
-        modelRoot.add(boxMesh(length * 0.98, markH, 0.12, 0, top + markH / 2, gap, yellowMat));
-      } else if (p.center_line === 'single_yellow') {
-        modelRoot.add(boxMesh(length * 0.98, markH, 0.14, 0, top + markH / 2, 0, yellowMat));
-      } else if (p.center_line === 'dashed_white') {
-        const dash = 3.5, gap = 2.8;
-        for (let x = x0 + 2; x < x1 - 2; x += dash + gap) {
-          modelRoot.add(boxMesh(dash, markH, 0.14, x + dash / 2, top + markH / 2, 0, whiteMat));
-        }
-      }
-
-      // Edge lines
-      if (p.edge_lines) {
-        for (const s of [-1, 1]) {
-          const z = s * (travel / 2 - 0.25);
-          modelRoot.add(boxMesh(length * 0.98, markH, 0.12, 0, top + markH / 2, z, whiteMat));
-        }
-      }
-
-      // Lane dividers (dashed) for multi-lane
-      if (lanes > 2) {
-        const dash = 3.2, gap = 2.6;
-        for (let i = 1; i < lanes; i++) {
-          if (i === lanes / 2) continue; // center already handled
-          const z = -travel / 2 + i * laneW;
-          for (let x = x0 + 1.5; x < x1 - 1.5; x += dash + gap) {
-            modelRoot.add(boxMesh(dash, markH, 0.1, x + dash / 2, top + markH / 2, z, whiteMat));
-          }
-        }
-      }
-
-      // Crosswalks
-      const cwCount = Math.max(0, Math.min(6, +p.crosswalks || 0));
-      const cwXs = [];
-      if (cwCount > 0) {
-        const spacing = length / (cwCount + 1);
-        for (let i = 1; i <= cwCount; i++) {
-          const cx = x0 + spacing * i + (rng() - 0.5) * 4;
-          cwXs.push(cx);
-          // zebra
-          let z = -travel / 2 + 0.7;
-          while (z < travel / 2 - 0.5) {
-            modelRoot.add(boxMesh(3.2, markH, 0.75, cx, top + markH / 2, z, whiteMat));
-            z += 1.5;
-          }
-          // stop lines
-          for (const s of [-1, 1]) {
-            const sx = cx + s * 4.2;
-            modelRoot.add(boxMesh(0.5, markH, travel / 2 - 0.5, sx, top + markH / 2, s * travel / 4, whiteMat));
-          }
-        }
-      }
-
-      // Manholes
-      const mhCount = Math.max(0, Math.min(8, +p.manholes || 0));
-      for (let i = 0; i < mhCount; i++) {
-        let tries = 0, x, z;
-        do {
-          x = x0 + 8 + rng() * (length - 16);
-          z = (rng() - 0.5) * (travel * 0.7);
-          tries++;
-        } while (tries < 40 && cwXs.some(cx => Math.abs(x - cx) < 5));
-        modelRoot.add(cylMesh(0.78, 0.07, 20, x, top + 0.035, z, darkMetal));
-        modelRoot.add(cylMesh(0.6, 0.05, 20, x, top + 0.09, z, coverMat));
-      }
-
-      // Drains
-      const drCount = Math.max(0, Math.min(10, +p.drains || 0));
-      for (let i = 0; i < drCount; i++) {
-        const s = i % 2 === 0 ? -1 : 1;
-        const x = x0 + 6 + rng() * (length - 12);
-        const z = s * (half - 0.35);
-        modelRoot.add(boxMesh(1.3, 0.05, 0.55, x, top + 0.03, z, darkMetal));
-      }
-
-      // Wear: cracks
-      const crackCount = Math.max(0, Math.min(20, +p.cracks || 0));
-      for (let i = 0; i < crackCount; i++) {
-        const x = x0 + 5 + rng() * (length - 10);
-        const z = (rng() - 0.5) * travel * 0.85;
-        const len = 1.5 + rng() * 4;
-        const ang = (rng() - 0.5) * 0.8;
-        const crack = boxMesh(len, 0.02, 0.06 + rng() * 0.08, x, top + 0.012, z, crackMat);
-        crack.rotation.y = ang;
-        modelRoot.add(crack);
-      }
-
-      // Patches / potholes
-      const patchCount = Math.max(0, Math.min(15, +p.patches || 0));
-      for (let i = 0; i < patchCount; i++) {
-        const x = x0 + 6 + rng() * (length - 12);
-        const z = (rng() - 0.5) * travel * 0.7;
-        const w = 1.2 + rng() * 2.2;
-        const d = 1.0 + rng() * 1.8;
-        modelRoot.add(boxMesh(w, 0.03, d, x, top + 0.015, z, patchMat));
-      }
-
-      // Street lights (cobra style simplified)
-      const lightCount = Math.max(0, Math.min(20, +p.lights || 0));
-      if (lightCount > 0) {
-        const spacing = length / (lightCount + 1);
-        for (let i = 1; i <= lightCount; i++) {
-          const s = i % 2 === 0 ? 1 : -1;
-          const x = x0 + spacing * i;
-          const zBase = s * (half + (p.sidewalk ? swW * 0.35 : 1.2));
-          // pole
-          modelRoot.add(cylMesh(0.12, 9.5, 10, x, 4.75, zBase, lightPole));
-          // arm
-          const arm = boxMesh(0.1, 0.1, 3.2, x, 9.2, zBase + s * 1.5, lightPole);
-          modelRoot.add(arm);
-          // lamp
-          modelRoot.add(boxMesh(0.7, 0.25, 0.9, x, 9.05, zBase + s * 2.9, lightPole));
-          modelRoot.add(boxMesh(0.55, 0.12, 0.7, x, 8.9, zBase + s * 2.9, lampGlass));
-        }
-      }
-
-      // Frame camera nicely
+    function frameCamera() {
       const box = new THREE.Box3().setFromObject(modelRoot);
       const size = box.getSize(new THREE.Vector3());
       const center = box.getCenter(new THREE.Vector3());
       controls.target.copy(center);
-      const maxDim = Math.max(size.x, size.z, 20);
-      camera.position.set(center.x + maxDim * 0.55, maxDim * 0.45, center.z + maxDim * 0.7);
+      const maxDim = Math.max(size.x, size.y, size.z, 18);
+      camera.position.set(center.x + maxDim * 0.72, center.y + maxDim * 0.45, center.z + maxDim * 0.85);
       controls.update();
+    }
 
-      // Stats
+    function countTris() {
       let tris = 0;
       modelRoot.traverse(o => {
         if (o.isMesh && o.geometry) {
@@ -752,49 +717,594 @@
           else if (g.attributes.position) tris += g.attributes.position.count / 3;
         }
       });
-      document.getElementById('modelInfo').innerHTML =
-        `<strong>${lanes}-lane ${surface}</strong> · ${length} studs · ~${Math.round(tris)} tris · seed ${seed}`;
+      return Math.round(tris);
+    }
 
-      currentParams = { ...p, length, lanes, lane_width: laneW, seed };
+    // Realistic multi-segment crack (street only)
+    function addCrack(root, rng, x0, z0, topY, maxLen, material) {
+      let x = x0, z = z0;
+      let angle = rng() * Math.PI * 2;
+      let remaining = maxLen;
+      const segs = 3 + Math.floor(rng() * 5);
+      for (let i = 0; i < segs && remaining > 0.4; i++) {
+        const len = Math.min(remaining, 0.7 + rng() * 2.4);
+        const w = 0.035 + rng() * 0.07;
+        angle += (rng() - 0.5) * 0.9;
+        const dx = Math.cos(angle) * len;
+        const dz = Math.sin(angle) * len;
+        const cx = x + dx * 0.5;
+        const cz = z + dz * 0.5;
+        const seg = boxMesh(len, 0.018, w, cx, topY + 0.01, cz, material);
+        seg.rotation.y = -angle;
+        root.add(seg);
+        if (rng() > 0.62 && remaining > 1.2) {
+          const bAngle = angle + (rng() > 0.5 ? 0.7 : -0.7) + (rng() - 0.5) * 0.3;
+          const bLen = 0.5 + rng() * 1.3;
+          const bx = x + Math.cos(bAngle) * bLen * 0.5;
+          const bz = z + Math.sin(bAngle) * bLen * 0.5;
+          const branch = boxMesh(bLen, 0.016, w * 0.75, bx, topY + 0.01, bz, material);
+          branch.rotation.y = -bAngle;
+          root.add(branch);
+        }
+        x += dx;
+        z += dz;
+        remaining -= len;
+      }
+    }
+
+    // ---------- Core street builder (UNCHANGED logic) ----------
+    function buildStreet(p) {
+      clearModel();
+
+      const length = Math.max(10, Math.min(400, +p.length || 120));
+      const lanes = Math.max(1, Math.min(8, +p.lanes || 2));
+      const laneW = Math.max(3, Math.min(10, +p.lane_width || 6));
+      const swW = Math.max(2, Math.min(12, +p.sidewalk_width || 5));
+      const surface = p.surface || 'asphalt';
+      const seed = p.seed != null ? p.seed : Math.floor(Math.random() * 1e6);
+      const rng = mulberry32(seed);
+
+      const RH = 0.38;
+      const CH = 0.48;
+      const parkW = p.parking ? 2.6 : 0;
+      const bikeW = p.bike_lane ? 2.2 : 0;
+      const travel = lanes * laneW;
+      const half = travel / 2 + parkW + bikeW;
+      const top = RH;
+      const x0 = -length / 2;
+      const x1 = length / 2;
+      const tone = 1 + (rng() - 0.5) * 0.1;
+
+      const roadMat = roadMaterial(surface, tone);
+      const curbMat = plainMat(0x6a6a72, { roughness: 0.9 });
+      const sideMat = new THREE.MeshStandardMaterial({
+        map: (ensureTextures(), concreteTexture),
+        color: 0xb8b8be,
+        roughness: 0.87,
+        metalness: 0.02,
+      });
+      const yellowMat = plainMat(0xe6c61a, { roughness: 0.52, metalness: 0.08 });
+      const whiteMat = plainMat(0xeaeaea, { roughness: 0.58 });
+      const darkMetal = plainMat(0x2c2c30, { metalness: 0.72, roughness: 0.38 });
+      const coverMat = plainMat(0x1e1e22, { metalness: 0.68, roughness: 0.42 });
+      const lightPole = plainMat(0x16181b, { metalness: 0.62, roughness: 0.34 });
+      const lampGlass = new THREE.MeshStandardMaterial({
+        color: 0xffd080,
+        metalness: 0.15,
+        roughness: 0.28,
+        emissive: 0xffc060,
+        emissiveIntensity: 0.65,
+      });
+      const crackMat = plainMat(0x121214, { roughness: 1 });
+      const patchMat = plainMat(0x35353c, { roughness: 0.94 });
+      const jointMat = plainMat(0x8a8a92, { roughness: 0.95 });
+
+      modelRoot.add(boxMesh(length, RH, half * 2, 0, RH / 2, 0, roadMat));
+
+      if (p.parking) {
+        const parkMat = plainMat(0x26262c, { roughness: 0.92 });
+        for (const s of [-1, 1]) {
+          modelRoot.add(boxMesh(length, 0.04, parkW * 0.95, 0, top + 0.02, s * (travel / 2 + parkW / 2), parkMat));
+        }
+      }
+
+      if (p.bike_lane) {
+        const bikeMat = plainMat(0x246b3a, { roughness: 0.9 });
+        for (const s of [-1, 1]) {
+          modelRoot.add(boxMesh(length, 0.03, bikeW * 0.9, 0, top + 0.015, s * (travel / 2 + parkW + bikeW / 2), bikeMat));
+        }
+      }
+
+      if (p.sidewalk || p.curb) {
+        for (const s of [-1, 1]) {
+          const edge = s * half;
+          if (p.curb) {
+            modelRoot.add(boxMesh(length, CH, 0.42, 0, RH + CH / 2, edge + s * 0.21, curbMat));
+            modelRoot.add(boxMesh(length, 0.06, 0.12, 0, RH + CH + 0.03, edge + s * 0.05, curbMat));
+          }
+          if (p.sidewalk) {
+            const sz = edge + s * (0.42 + swW / 2);
+            modelRoot.add(boxMesh(length, RH + CH - 0.02, swW, 0, (RH + CH - 0.02) / 2, sz, sideMat));
+            const tile = 3.8 + rng() * 0.6;
+            for (let x = x0 + tile * 0.5; x < x1 - 1; x += tile) {
+              modelRoot.add(boxMesh(0.06, 0.035, swW * 0.97, x + (rng() - 0.5) * 0.15, RH + CH - 0.005, sz, jointMat));
+            }
+            modelRoot.add(boxMesh(length * 0.98, 0.03, 0.05, 0, RH + CH - 0.005, edge + s * 0.55, jointMat));
+          }
+        }
+      }
+
+      if (p.grass_strip && p.sidewalk) {
+        const grass = plainMat(0x2a5528, { roughness: 1 });
+        for (const s of [-1, 1]) {
+          modelRoot.add(boxMesh(length, 0.14, 1.15, 0, 0.07, s * (half + 0.95), grass));
+        }
+      }
+
+      const markH = 0.022;
+      if (p.center_line === 'double_yellow') {
+        modelRoot.add(boxMesh(length * 0.98, markH, 0.11, 0, top + markH / 2, -0.17, yellowMat));
+        modelRoot.add(boxMesh(length * 0.98, markH, 0.11, 0, top + markH / 2, 0.17, yellowMat));
+      } else if (p.center_line === 'single_yellow') {
+        modelRoot.add(boxMesh(length * 0.98, markH, 0.13, 0, top + markH / 2, 0, yellowMat));
+      } else if (p.center_line === 'dashed_white') {
+        const dash = 3.4, gap = 2.7;
+        for (let x = x0 + 2; x < x1 - 2; x += dash + gap) {
+          modelRoot.add(boxMesh(dash, markH, 0.13, x + dash / 2, top + markH / 2, 0, whiteMat));
+        }
+      }
+
+      if (p.edge_lines) {
+        for (const s of [-1, 1]) {
+          modelRoot.add(boxMesh(length * 0.98, markH, 0.11, 0, top + markH / 2, s * (travel / 2 - 0.22), whiteMat));
+        }
+      }
+
+      if (lanes > 2) {
+        const dash = 3.1, gap = 2.5;
+        for (let i = 1; i < lanes; i++) {
+          if (i === lanes / 2) continue;
+          const z = -travel / 2 + i * laneW;
+          for (let x = x0 + 1.5; x < x1 - 1.5; x += dash + gap) {
+            modelRoot.add(boxMesh(dash, markH, 0.09, x + dash / 2, top + markH / 2, z, whiteMat));
+          }
+        }
+      }
+
+      const cwCount = Math.max(0, Math.min(6, +p.crosswalks || 0));
+      const cwXs = [];
+      if (cwCount > 0) {
+        const spacing = length / (cwCount + 1);
+        for (let i = 1; i <= cwCount; i++) {
+          const cx = x0 + spacing * i + (rng() - 0.5) * 3.5;
+          cwXs.push(cx);
+          let z = -travel / 2 + 0.65;
+          while (z < travel / 2 - 0.45) {
+            modelRoot.add(boxMesh(3.15, markH, 0.72, cx, top + markH / 2, z, whiteMat));
+            z += 1.45;
+          }
+          for (const s of [-1, 1]) {
+            modelRoot.add(boxMesh(0.48, markH, travel / 2 - 0.45, cx + s * 4.1, top + markH / 2, s * travel / 4, whiteMat));
+          }
+        }
+      }
+
+      const mhCount = Math.max(0, Math.min(8, +p.manholes || 0));
+      for (let i = 0; i < mhCount; i++) {
+        let tries = 0, x, z;
+        do {
+          x = x0 + 8 + rng() * (length - 16);
+          z = (rng() - 0.5) * travel * 0.72;
+          tries++;
+        } while (tries < 50 && cwXs.some(cx => Math.abs(x - cx) < 5));
+        modelRoot.add(cylMesh(0.76, 0.76, 0.06, 24, x, top + 0.03, z, darkMetal));
+        modelRoot.add(cylMesh(0.58, 0.58, 0.045, 24, x, top + 0.075, z, coverMat));
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * Math.PI * 2 + 0.4;
+          modelRoot.add(cylMesh(0.04, 0.04, 0.03, 8, x + Math.cos(a) * 0.42, top + 0.1, z + Math.sin(a) * 0.42, darkMetal));
+        }
+      }
+
+      const drCount = Math.max(0, Math.min(10, +p.drains || 0));
+      for (let i = 0; i < drCount; i++) {
+        const s = i % 2 === 0 ? -1 : 1;
+        const x = x0 + 6 + rng() * (length - 12);
+        const z = s * (half - 0.32);
+        modelRoot.add(boxMesh(1.25, 0.045, 0.5, x, top + 0.025, z, darkMetal));
+        for (let g = -0.4; g <= 0.4; g += 0.16) {
+          modelRoot.add(boxMesh(1.1, 0.02, 0.035, x, top + 0.05, z + g, plainMat(0x111113, { metalness: 0.5, roughness: 0.5 })));
+        }
+      }
+
+      const crackCount = Math.max(0, Math.min(25, +p.cracks || 0));
+      for (let i = 0; i < crackCount; i++) {
+        const x = x0 + 6 + rng() * (length - 12);
+        const z = (rng() - 0.5) * travel * 0.88;
+        const maxLen = 2.2 + rng() * 5.5;
+        addCrack(modelRoot, rng, x, z, top, maxLen, crackMat);
+      }
+
+      const patchCount = Math.max(0, Math.min(15, +p.patches || 0));
+      for (let i = 0; i < patchCount; i++) {
+        const x = x0 + 7 + rng() * (length - 14);
+        const z = (rng() - 0.5) * travel * 0.7;
+        const w = 1.1 + rng() * 2.4;
+        const d = 0.9 + rng() * 1.9;
+        const isPothole = rng() > 0.55;
+        if (isPothole) {
+          modelRoot.add(boxMesh(w * 0.85, 0.06, d * 0.85, x, top - 0.02, z, plainMat(0x1a1a1e, { roughness: 1 })));
+          modelRoot.add(boxMesh(w, 0.025, d, x, top + 0.01, z, patchMat));
+        } else {
+          modelRoot.add(boxMesh(w, 0.028, d, x, top + 0.014, z, patchMat));
+        }
+      }
+
+      const lightCount = Math.max(0, Math.min(20, +p.lights || 0));
+      if (lightCount > 0) {
+        const spacing = length / (lightCount + 1);
+        for (let i = 1; i <= lightCount; i++) {
+          const s = i % 2 === 0 ? 1 : -1;
+          const x = x0 + spacing * i;
+          const zBase = s * (half + (p.sidewalk ? swW * 0.32 : 1.15));
+          modelRoot.add(cylMesh(0.11, 0.14, 9.6, 12, x, 4.8, zBase, lightPole));
+          modelRoot.add(boxMesh(0.09, 0.09, 3.1, x, 9.25, zBase + s * 1.45, lightPole));
+          modelRoot.add(boxMesh(0.68, 0.22, 0.85, x, 9.1, zBase + s * 2.85, lightPole));
+          modelRoot.add(boxMesh(0.52, 0.1, 0.65, x, 8.95, zBase + s * 2.85, lampGlass));
+        }
+      }
+
+      frameCamera();
+      const tris = countTris();
+      document.getElementById('modelInfo').innerHTML =
+        `<strong>${lanes}-lane ${surface}</strong> · ${length} studs · ~${tris} tris · seed ${seed}`;
+
+      currentParams = { ...p, length, lanes, lane_width: laneW, seed, mode: 'street' };
+      currentMode = 'street';
       document.getElementById('btnExportGLB').disabled = false;
       document.getElementById('btnExportOBJ').disabled = false;
       document.getElementById('btnRegen').disabled = false;
     }
 
-    // ---------- Natural language parser (accurate keyword + number extraction) ----------
-    function parsePrompt(text) {
-      const t = (text || '').toLowerCase();
-      const p = {
-        length: 120,
-        lanes: 2,
-        lane_width: 6,
-        sidewalk_width: 5,
-        center_line: 'double_yellow',
-        surface: 'asphalt',
-        crosswalks: 0,
-        manholes: 2,
-        drains: 2,
-        lights: 0,
-        cracks: 3,
-        patches: 2,
-        sidewalk: true,
-        curb: true,
-        edge_lines: true,
-        parking: false,
-        bike_lane: false,
-        grass_strip: false,
-        seed: Math.floor(Math.random() * 1e6),
-      };
+    // ---------- Building materials ----------
+    function wallMaterial(style) {
+      ensureTextures();
+      if (style === 'brick') {
+        return new THREE.MeshStandardMaterial({
+          map: brickTexture,
+          color: 0xd4c4b0,
+          roughness: 0.92,
+          metalness: 0.02,
+        });
+      }
+      if (style === 'concrete') {
+        return new THREE.MeshStandardMaterial({
+          map: concreteTexture,
+          color: 0xb8b8bc,
+          roughness: 0.88,
+          metalness: 0.03,
+        });
+      }
+      if (style === 'modern') {
+        return new THREE.MeshStandardMaterial({
+          color: 0xc8ccd2,
+          roughness: 0.35,
+          metalness: 0.25,
+        });
+      }
+      if (style === 'wood') {
+        return new THREE.MeshStandardMaterial({ color: 0x8b6b45, roughness: 0.82, metalness: 0.02 });
+      }
+      if (style === 'metal') {
+        return new THREE.MeshStandardMaterial({ color: 0x6a6e76, roughness: 0.45, metalness: 0.55 });
+      }
+      // stucco
+      return new THREE.MeshStandardMaterial({ color: 0xd8d0c0, roughness: 0.95, metalness: 0 });
+    }
 
-      // Length
-      let m = t.match(/(\d+(?:\.\d+)?)\s*(?:studs?|units?|meters?|m\b|long)/);
-      if (m) p.length = parseFloat(m[1]);
-      else {
-        m = t.match(/length[:\s]+(\d+(?:\.\d+)?)/);
-        if (m) p.length = parseFloat(m[1]);
+    function glassMat() {
+      return new THREE.MeshStandardMaterial({
+        color: 0x88aacc,
+        roughness: 0.12,
+        metalness: 0.35,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+      });
+    }
+
+    function roofMat(style) {
+      if (style === 'metal' || style === 'modern') {
+        return plainMat(0x3a3e46, { metalness: 0.55, roughness: 0.4 });
+      }
+      if (style === 'wood') {
+        return plainMat(0x4a3020, { roughness: 0.88 });
+      }
+      return plainMat(0x2e3238, { roughness: 0.75, metalness: 0.15 });
+    }
+
+    // ---------- Building builder ----------
+    function buildBuilding(p) {
+      clearModel();
+
+      const floors = Math.max(1, Math.min(20, +p.floors || 3));
+      const floorH = Math.max(8, Math.min(20, +p.floor_h || 12));
+      const width = Math.max(10, Math.min(120, +p.width || 28));
+      const depth = Math.max(10, Math.min(120, +p.depth || 36));
+      const style = p.style || 'brick';
+      const roofType = p.roof || 'flat';
+      const winPerFloor = Math.max(0, Math.min(24, +p.windows || 6));
+      const doors = Math.max(0, Math.min(4, +p.doors || 1));
+      const winW = Math.max(1.5, Math.min(8, +p.win_w || 3.2));
+      const winH = Math.max(2, Math.min(10, +p.win_h || 4.5));
+      const seed = p.seed != null ? p.seed : Math.floor(Math.random() * 1e6);
+      const rng = mulberry32(seed);
+
+      const wallT = 0.55; // wall thickness
+      const foundH = p.foundation ? 1.4 : 0.2;
+      const totalH = foundH + floors * floorH;
+      const wall = wallMaterial(style);
+      const glass = glassMat();
+      const frameMat = plainMat(0x2a2e34, { metalness: 0.4, roughness: 0.5 });
+      const doorMat = plainMat(0x3a2a1a, { roughness: 0.7 });
+      const trimMat = plainMat(0xe8e4dc, { roughness: 0.7 });
+      const roofM = roofMat(style);
+      const foundMat = plainMat(0x5a5a60, { roughness: 0.95 });
+      const sillMat = plainMat(0x9a9aa0, { roughness: 0.8 });
+
+      // Foundation
+      if (p.foundation !== false) {
+        modelRoot.add(boxMesh(width + 1.2, foundH, depth + 1.2, 0, foundH / 2, 0, foundMat));
       }
 
-      // Lanes
+      // Main shell (outer walls as solid mass with punched openings handled by overlays)
+      // Body
+      const bodyY = foundH + (floors * floorH) / 2;
+      modelRoot.add(boxMesh(width, floors * floorH, depth, 0, bodyY, 0, wall));
+
+      // Floor lines / string courses
+      if (p.trim !== false && floors > 1) {
+        for (let f = 1; f < floors; f++) {
+          const y = foundH + f * floorH;
+          modelRoot.add(boxMesh(width + 0.15, 0.22, depth + 0.15, 0, y, 0, trimMat));
+        }
+      }
+
+      // Cornice / top trim
+      if (p.trim !== false) {
+        const topY = foundH + floors * floorH;
+        modelRoot.add(boxMesh(width + 0.4, 0.35, depth + 0.4, 0, topY + 0.1, 0, trimMat));
+      }
+
+      // Windows — front and back primarily, sides if deep enough
+      const padX = 2.2;
+      const usableW = width - padX * 2;
+      const frontWins = Math.max(1, Math.min(winPerFloor, Math.floor(usableW / (winW + 1.4))));
+      const sideWins = Math.max(0, Math.min(Math.floor(winPerFloor / 2), Math.floor((depth - 4) / (winW + 1.6))));
+
+      function placeWindow(x, y, z, facing) {
+        // facing: 0 = front(+z), 1 = back(-z), 2 = left(-x), 3 = right(+x)
+        const depthOff = wallT * 0.55;
+        let wx = x, wy = y, wz = z, rx = 0, ry = 0;
+        if (facing === 0) { wz = depth / 2 + 0.02; }
+        else if (facing === 1) { wz = -depth / 2 - 0.02; ry = Math.PI; }
+        else if (facing === 2) { wx = -width / 2 - 0.02; ry = -Math.PI / 2; }
+        else { wx = width / 2 + 0.02; ry = Math.PI / 2; }
+
+        // frame
+        const frame = boxMesh(winW + 0.35, winH + 0.35, 0.18, wx, wy, wz, frameMat);
+        frame.rotation.y = ry;
+        modelRoot.add(frame);
+        // glass
+        const g = boxMesh(winW, winH, 0.08, wx, wy, wz + (facing === 0 ? 0.06 : facing === 1 ? -0.06 : 0), glass);
+        if (facing === 2 || facing === 3) {
+          g.position.set(wx + (facing === 3 ? 0.06 : -0.06), wy, wz);
+          g.rotation.y = ry;
+        } else {
+          g.rotation.y = ry;
+        }
+        modelRoot.add(g);
+        // sill
+        const sill = boxMesh(winW + 0.5, 0.18, 0.35, wx, wy - winH / 2 - 0.12, wz + (facing === 0 ? 0.12 : facing === 1 ? -0.12 : 0), sillMat);
+        if (facing === 2 || facing === 3) {
+          sill.position.set(wx + (facing === 3 ? 0.12 : -0.12), wy - winH / 2 - 0.12, wz);
+          sill.rotation.y = ry;
+        } else {
+          sill.rotation.y = ry;
+        }
+        modelRoot.add(sill);
+      }
+
+      for (let f = 0; f < floors; f++) {
+        const yBase = foundH + f * floorH + floorH * 0.52;
+        // Front
+        if (frontWins > 0) {
+          const spacing = usableW / frontWins;
+          for (let i = 0; i < frontWins; i++) {
+            const x = -usableW / 2 + spacing * (i + 0.5);
+            placeWindow(x, yBase, 0, 0);
+          }
+        }
+        // Back
+        if (frontWins > 0 && floors > 0) {
+          const spacing = usableW / frontWins;
+          for (let i = 0; i < frontWins; i++) {
+            const x = -usableW / 2 + spacing * (i + 0.5);
+            placeWindow(x, yBase, 0, 1);
+          }
+        }
+        // Sides (skip ground floor sometimes for garage / solid wall)
+        if (sideWins > 0 && !(f === 0 && p.garage)) {
+          const sPad = 2.5;
+          const sUsable = depth - sPad * 2;
+          const spacing = sUsable / sideWins;
+          for (let i = 0; i < sideWins; i++) {
+            const z = -sUsable / 2 + spacing * (i + 0.5);
+            placeWindow(0, yBase, z, 2);
+            placeWindow(0, yBase, z, 3);
+          }
+        }
+      }
+
+      // Doors (front face)
+      const doorW = 3.6, doorH = 7.2;
+      for (let d = 0; d < doors; d++) {
+        const dx = doors === 1 ? 0 : (d - (doors - 1) / 2) * (doorW + 3);
+        const dy = foundH + doorH / 2;
+        const dz = depth / 2 + 0.08;
+        // door slab
+        modelRoot.add(boxMesh(doorW, doorH, 0.22, dx, dy, dz, doorMat));
+        // frame
+        modelRoot.add(boxMesh(doorW + 0.4, doorH + 0.35, 0.28, dx, dy + 0.05, dz + 0.02, frameMat));
+        // handle
+        modelRoot.add(boxMesh(0.12, 0.35, 0.15, dx + doorW * 0.32, dy, dz + 0.2, plainMat(0xc0c0c8, { metalness: 0.8, roughness: 0.25 })));
+        // threshold
+        modelRoot.add(boxMesh(doorW + 0.6, 0.15, 0.5, dx, foundH + 0.05, dz + 0.15, sillMat));
+      }
+
+      // Porch / canopy
+      if (p.porch) {
+        const porchD = 6;
+        const porchY = foundH + doorH + 0.4;
+        modelRoot.add(boxMesh(Math.min(width * 0.55, 18), 0.35, porchD, 0, porchY, depth / 2 + porchD / 2 - 0.3, roofM));
+        // posts
+        for (const sx of [-1, 1]) {
+          const px = sx * Math.min(width * 0.22, 7);
+          modelRoot.add(cylMesh(0.22, 0.25, porchY - foundH, 10, px, foundH + (porchY - foundH) / 2, depth / 2 + porchD - 0.8, frameMat));
+        }
+      }
+
+      // Garage
+      if (p.garage) {
+        const gw = Math.min(12, width * 0.42);
+        const gh = 8.5;
+        const gz = depth / 2 + 0.06;
+        // opening recess
+        modelRoot.add(boxMesh(gw, gh, 0.35, width * 0.28, foundH + gh / 2, gz, plainMat(0x1a1a1e)));
+        // door panel lines
+        for (let i = 0; i < 4; i++) {
+          modelRoot.add(boxMesh(gw * 0.92, 0.12, 0.08, width * 0.28, foundH + 1.2 + i * 1.9, gz + 0.12, frameMat));
+        }
+      }
+
+      // Balconies (upper floors, front)
+      if (p.balconies && floors > 1) {
+        for (let f = 1; f < floors; f++) {
+          const by = foundH + f * floorH + 0.15;
+          const bw = Math.min(width * 0.7, 16);
+          modelRoot.add(boxMesh(bw, 0.22, 3.2, 0, by, depth / 2 + 1.5, trimMat));
+          // railing
+          modelRoot.add(boxMesh(bw, 0.12, 0.12, 0, by + 2.4, depth / 2 + 3.0, frameMat));
+          modelRoot.add(boxMesh(0.12, 2.4, 0.12, -bw / 2, by + 1.2, depth / 2 + 3.0, frameMat));
+          modelRoot.add(boxMesh(0.12, 2.4, 0.12, bw / 2, by + 1.2, depth / 2 + 3.0, frameMat));
+          // posts
+          const posts = 5;
+          for (let i = 0; i < posts; i++) {
+            const px = -bw / 2 + (bw / (posts - 1)) * i;
+            modelRoot.add(boxMesh(0.08, 2.3, 0.08, px, by + 1.15, depth / 2 + 3.0, frameMat));
+          }
+        }
+      }
+
+      // Roof
+      const roofBase = foundH + floors * floorH;
+      if (roofType === 'flat') {
+        modelRoot.add(boxMesh(width + 0.8, 0.45, depth + 0.8, 0, roofBase + 0.25, 0, roofM));
+        // parapet
+        const parapetH = 1.8;
+        modelRoot.add(boxMesh(width + 1.0, parapetH, 0.35, 0, roofBase + parapetH / 2 + 0.2, depth / 2 + 0.35, wall));
+        modelRoot.add(boxMesh(width + 1.0, parapetH, 0.35, 0, roofBase + parapetH / 2 + 0.2, -depth / 2 - 0.35, wall));
+        modelRoot.add(boxMesh(0.35, parapetH, depth + 1.0, width / 2 + 0.35, roofBase + parapetH / 2 + 0.2, 0, wall));
+        modelRoot.add(boxMesh(0.35, parapetH, depth + 1.0, -width / 2 - 0.35, roofBase + parapetH / 2 + 0.2, 0, wall));
+        // AC units
+        if (p.ac !== false) {
+          const acCount = 1 + Math.floor(rng() * 3);
+          for (let i = 0; i < acCount; i++) {
+            const ax = (rng() - 0.5) * width * 0.5;
+            const az = (rng() - 0.5) * depth * 0.5;
+            modelRoot.add(boxMesh(3.2, 1.6, 2.4, ax, roofBase + 1.1, az, plainMat(0x4a4e54, { metalness: 0.5, roughness: 0.45 })));
+            modelRoot.add(boxMesh(2.8, 0.15, 2.0, ax, roofBase + 1.95, az, plainMat(0x2a2e32)));
+          }
+        }
+      } else if (roofType === 'pitched' || roofType === 'hip') {
+        // Simple gable / hip approximation with two planes + ridge
+        const rise = Math.max(4, Math.min(14, width * 0.22));
+        // ridge beam
+        modelRoot.add(boxMesh(0.4, 0.4, depth + 0.6, 0, roofBase + rise, 0, frameMat));
+        // left slope
+        const slope = boxMesh(width / 2 + 0.6, 0.35, depth + 1.0, -width / 4, roofBase + rise / 2, 0, roofM);
+        slope.rotation.z = Math.atan2(rise, width / 2);
+        modelRoot.add(slope);
+        // right slope
+        const slope2 = boxMesh(width / 2 + 0.6, 0.35, depth + 1.0, width / 4, roofBase + rise / 2, 0, roofM);
+        slope2.rotation.z = -Math.atan2(rise, width / 2);
+        modelRoot.add(slope2);
+        // gable ends (fill triangles approximated as thin walls)
+        if (roofType === 'pitched') {
+          // front/back gable fill
+          for (const s of [-1, 1]) {
+            const gable = boxMesh(width * 0.98, rise * 0.95, 0.4, 0, roofBase + rise * 0.48, s * (depth / 2 + 0.1), wall);
+            modelRoot.add(gable);
+          }
+        }
+      } else if (roofType === 'shed') {
+        const rise = 5;
+        const slope = boxMesh(width + 1.2, 0.4, depth + 1.2, 0, roofBase + rise / 2, 0, roofM);
+        slope.rotation.x = -Math.atan2(rise, depth);
+        modelRoot.add(slope);
+      }
+
+      // Ground skirt / slight overfill so it sits cleanly
+      modelRoot.add(boxMesh(width + 0.3, 0.15, depth + 0.3, 0, 0.05, 0, foundMat));
+
+      frameCamera();
+      const tris = countTris();
+      document.getElementById('modelInfo').innerHTML =
+        `<strong>${floors}F ${style}</strong> · ${width}×${depth} · ${roofType} roof · ~${tris} tris · seed ${seed}`;
+
+      currentParams = {
+        mode: 'building',
+        floors, floor_h: floorH, width, depth, style, roof: roofType,
+        windows: winPerFloor, doors, win_w: winW, win_h: winH,
+        porch: !!p.porch, balconies: !!p.balconies, garage: !!p.garage,
+        ac: p.ac !== false, foundation: p.foundation !== false, trim: p.trim !== false,
+        seed,
+      };
+      currentMode = 'building';
+      document.getElementById('btnExportGLB').disabled = false;
+      document.getElementById('btnExportOBJ').disabled = false;
+      document.getElementById('btnRegen').disabled = false;
+    }
+
+    // ---------- Parsers ----------
+    function detectMode(text) {
+      const t = (text || '').toLowerCase();
+      if (/\b(building|house|apartment|office|warehouse|store|shop|tower|condo|residential|commercial|garage|barn)\b/.test(t)) {
+        return 'building';
+      }
+      if (/\b(street|road|highway|freeway|lane|asphalt|sidewalk|crosswalk|manhole)\b/.test(t)) {
+        return 'street';
+      }
+      // fall back to current UI mode
+      return currentMode;
+    }
+
+    function parseStreetPrompt(text) {
+      const t = (text || '').toLowerCase();
+      const p = {
+        length: 120, lanes: 2, lane_width: 6, sidewalk_width: 5,
+        center_line: 'double_yellow', surface: 'asphalt',
+        crosswalks: 0, manholes: 2, drains: 2, lights: 0,
+        cracks: 5, patches: 3,
+        sidewalk: true, curb: true, edge_lines: true,
+        parking: false, bike_lane: false, grass_strip: false,
+        seed: Math.floor(Math.random() * 1e6),
+        mode: 'street',
+      };
+
+      let m = t.match(/(\d+(?:\.\d+)?)\s*(?:studs?|units?|meters?|m\b|long)/);
+      if (m) p.length = parseFloat(m[1]);
+      else if ((m = t.match(/length[:\s]+(\d+(?:\.\d+)?)/))) p.length = parseFloat(m[1]);
+
       m = t.match(/(\d+)\s*[- ]?lanes?/);
       if (m) p.lanes = parseInt(m[1], 10);
       else if (/\b(six|6)\s*lane/.test(t)) p.lanes = 6;
@@ -803,102 +1313,297 @@
       else if (/\b(two|2)\s*lane/.test(t)) p.lanes = 2;
       else if (/\b(one|single|1)\s*lane/.test(t)) p.lanes = 1;
 
-      // Lane width
-      m = t.match(/lane\s*width[:\s]+(\d+(?:\.\d+)?)/);
-      if (m) p.lane_width = parseFloat(m[1]);
+      if ((m = t.match(/lane\s*width[:\s]+(\d+(?:\.\d+)?)/))) p.lane_width = parseFloat(m[1]);
 
-      // Sidewalk
-      if (/\bno\s+sidewalks?\b|\bwithout\s+sidewalks?\b/.test(t)) {
-        p.sidewalk = false;
-        p.curb = false;
-      } else if (/\bsidewalks?\b/.test(t)) {
-        p.sidewalk = true;
-        p.curb = true;
-      }
-      m = t.match(/sidewalk\s*width[:\s]+(\d+(?:\.\d+)?)/);
-      if (m) p.sidewalk_width = parseFloat(m[1]);
+      if (/\bno\s+sidewalks?\b|\bwithout\s+sidewalks?\b/.test(t)) { p.sidewalk = false; p.curb = false; }
+      else if (/\bsidewalks?\b/.test(t)) { p.sidewalk = true; p.curb = true; }
+      if ((m = t.match(/sidewalk\s*width[:\s]+(\d+(?:\.\d+)?)/))) p.sidewalk_width = parseFloat(m[1]);
 
-      // Center line
       if (/double\s*yellow|double\s*line/.test(t)) p.center_line = 'double_yellow';
       else if (/single\s*yellow|solid\s*yellow/.test(t)) p.center_line = 'single_yellow';
       else if (/dashed\s*white|dashed\s*center/.test(t)) p.center_line = 'dashed_white';
       else if (/no\s*(center\s*)?lines?|without\s*lines?/.test(t)) p.center_line = 'none';
 
-      // Edge lines
       if (/no\s*edge\s*lines?|without\s*edge/.test(t)) p.edge_lines = false;
       else if (/edge\s*lines?|white\s*edge/.test(t)) p.edge_lines = true;
 
-      // Surface
       if (/\bconcrete\b/.test(t)) p.surface = 'concrete';
-      else if (/\bdirt\b|\bgravel\b|\bdirt\s*road\b/.test(t)) p.surface = 'dirt';
+      else if (/\bdirt\b|\bgravel\b/.test(t)) p.surface = 'dirt';
       else if (/\bbrick\b/.test(t)) p.surface = 'brick';
       else if (/\basphalt\b|\btarmac\b/.test(t)) p.surface = 'asphalt';
 
-      // Counts
-      m = t.match(/(\d+)\s*crosswalks?/);
-      if (m) p.crosswalks = parseInt(m[1], 10);
+      if ((m = t.match(/(\d+)\s*crosswalks?/))) p.crosswalks = parseInt(m[1], 10);
       else if (/\bcrosswalks?\b/.test(t)) p.crosswalks = 2;
 
-      m = t.match(/(\d+)\s*manholes?/);
-      if (m) p.manholes = parseInt(m[1], 10);
+      if ((m = t.match(/(\d+)\s*manholes?/))) p.manholes = parseInt(m[1], 10);
       else if (/\bmanholes?\b/.test(t)) p.manholes = 3;
 
-      m = t.match(/(\d+)\s*drains?/);
-      if (m) p.drains = parseInt(m[1], 10);
-      else if (/\bdrains?\b|\bdrain\s*grates?\b/.test(t)) p.drains = 3;
+      if ((m = t.match(/(\d+)\s*drains?/))) p.drains = parseInt(m[1], 10);
+      else if (/\bdrains?\b/.test(t)) p.drains = 3;
 
-      m = t.match(/(\d+)\s*(?:street\s*)?lights?/);
-      if (m) p.lights = parseInt(m[1], 10);
+      if ((m = t.match(/(\d+)\s*(?:street\s*)?lights?/))) p.lights = parseInt(m[1], 10);
       else if (/\bstreet\s*lights?\b|\blights?\b/.test(t) && !/no\s*lights?/.test(t)) p.lights = 4;
 
-      m = t.match(/(\d+)\s*cracks?/);
-      if (m) p.cracks = parseInt(m[1], 10);
-      else if (/\bcracks?\b|\bcracked\b|\bworn\b|\bold\b/.test(t)) p.cracks = 6;
+      if ((m = t.match(/(\d+)\s*cracks?/))) p.cracks = parseInt(m[1], 10);
+      else if (/\bheavy\s*cracks?\b|\blots?\s*of\s*cracks?\b|\bmany\s*cracks?\b/.test(t)) p.cracks = 14;
+      else if (/\bmore\s*cracks?\b|\bextra\s*cracks?\b|\brealistic\s*cracks?\b/.test(t)) p.cracks = 10;
+      else if (/\bcracks?\b|\bcracked\b|\bworn\b|\bold\b/.test(t)) p.cracks = 8;
+      else if (/\bno\s*cracks?\b/.test(t)) p.cracks = 0;
 
-      m = t.match(/(\d+)\s*(?:patches?|potholes?)/);
-      if (m) p.patches = parseInt(m[1], 10);
-      else if (/\bpotholes?\b|\bpatches?\b|\bworn\b|\bold\b/.test(t)) p.patches = 4;
+      if ((m = t.match(/(\d+)\s*(?:patches?|potholes?)/))) p.patches = parseInt(m[1], 10);
+      else if (/\bpotholes?\b|\bpatches?\b|\bworn\b|\bold\b/.test(t)) p.patches = 5;
 
-      // Flags
       if (/\bparking\b/.test(t)) p.parking = true;
       if (/\bbike\s*lane\b|\bcycle\s*lane\b/.test(t)) p.bike_lane = true;
       if (/\bgrass\s*strip\b|\bmedian\b/.test(t)) p.grass_strip = true;
       if (/\bno\s*curbs?\b/.test(t)) p.curb = false;
 
-      // Highway hint
       if (/\bhighway\b|\bfreeway\b/.test(t)) {
         if (p.lanes < 4) p.lanes = 4;
-        p.sidewalk = false;
-        p.curb = false;
+        p.sidewalk = false; p.curb = false;
         p.center_line = 'double_yellow';
+      }
+      return p;
+    }
+
+    function parseBuildingPrompt(text) {
+      const t = (text || '').toLowerCase();
+      const p = {
+        mode: 'building',
+        floors: 3, floor_h: 12, width: 28, depth: 36,
+        style: 'brick', roof: 'flat',
+        windows: 6, doors: 1, win_w: 3.2, win_h: 4.5,
+        porch: false, balconies: false, garage: false,
+        ac: true, foundation: true, trim: true,
+        seed: Math.floor(Math.random() * 1e6),
+      };
+
+      // floors / stories
+      let m = t.match(/(\d+)\s*(?:story|stories|storey|storeys|floor|floors|level|levels)/);
+      if (m) p.floors = parseInt(m[1], 10);
+      else if (/\btwo\s*story|2\s*story/.test(t)) p.floors = 2;
+      else if (/\bthree\s*story|3\s*story/.test(t)) p.floors = 3;
+      else if (/\bfive\s*story|5\s*story/.test(t)) p.floors = 5;
+      else if (/\bone\s*story|single\s*story|1\s*story/.test(t)) p.floors = 1;
+
+      // width / depth
+      if ((m = t.match(/(\d+(?:\.\d+)?)\s*(?:studs?\s*)?wide/))) p.width = parseFloat(m[1]);
+      if ((m = t.match(/(\d+(?:\.\d+)?)\s*(?:studs?\s*)?(?:deep|depth)/))) p.depth = parseFloat(m[1]);
+      if ((m = t.match(/width[:\s]+(\d+(?:\.\d+)?)/))) p.width = parseFloat(m[1]);
+      if ((m = t.match(/depth[:\s]+(\d+(?:\.\d+)?)/))) p.depth = parseFloat(m[1]);
+
+      // style
+      if (/\bbrick\b/.test(t)) p.style = 'brick';
+      else if (/\bconcrete\b/.test(t)) p.style = 'concrete';
+      else if (/\bmodern\b|\bglass\b/.test(t)) p.style = 'modern';
+      else if (/\bwood\b|\btimber\b|\bresidential\b|\bhouse\b/.test(t)) p.style = 'wood';
+      else if (/\bmetal\b|\bindustrial\b|\bwarehouse\b/.test(t)) p.style = 'metal';
+      else if (/\bstucco\b/.test(t)) p.style = 'stucco';
+
+      // roof
+      if (/\bpitched\b|\bgable\b/.test(t)) p.roof = 'pitched';
+      else if (/\bhip\s*roof\b/.test(t)) p.roof = 'hip';
+      else if (/\bshed\s*roof\b/.test(t)) p.roof = 'shed';
+      else if (/\bflat\s*roof\b|\bflat\b/.test(t)) p.roof = 'flat';
+
+      // windows / doors
+      if ((m = t.match(/(\d+)\s*windows?/))) p.windows = parseInt(m[1], 10);
+      else if (/\bmany\s*windows?\b|\blots?\s*of\s*windows?\b/.test(t)) p.windows = 10;
+      else if (/\bfew\s*windows?\b|\bno\s*windows?\b/.test(t)) p.windows = 2;
+      if ((m = t.match(/(\d+)\s*doors?/))) p.doors = parseInt(m[1], 10);
+
+      // features
+      if (/\bporch\b|\bcanopy\b|\bawining\b|\bawing\b/.test(t)) p.porch = true;
+      if (/\bbalcon(y|ies)\b/.test(t)) p.balconies = true;
+      if (/\bgarage\b/.test(t)) p.garage = true;
+      if (/\bno\s*ac\b|\bno\s*air\b/.test(t)) p.ac = false;
+      if (/\bwarehouse\b/.test(t)) {
+        p.floors = p.floors === 3 ? 1 : p.floors;
+        p.style = p.style === 'brick' ? 'metal' : p.style;
+        p.windows = Math.min(p.windows, 4);
+        p.doors = Math.max(p.doors, 1);
+      }
+      if (/\boffice\b/.test(t)) {
+        p.style = p.style === 'brick' ? 'modern' : p.style;
+        p.roof = 'flat';
+        p.windows = Math.max(p.windows, 8);
+      }
+      if (/\bapartment\b|\bcondo\b/.test(t)) {
+        p.balconies = true;
+        p.floors = Math.max(p.floors, 3);
+      }
+      if (/\bhouse\b/.test(t)) {
+        p.style = p.style === 'brick' ? 'wood' : p.style;
+        p.roof = p.roof === 'flat' ? 'pitched' : p.roof;
+        p.porch = true;
+        p.floors = Math.min(p.floors, 3);
       }
 
       return p;
     }
 
+    function parsePrompt(text) {
+      const mode = detectMode(text);
+      if (mode === 'building') return parseBuildingPrompt(text);
+      return parseStreetPrompt(text);
+    }
+
+    function applyChangeText(text, base) {
+      const t = (text || '').toLowerCase().trim();
+      const mode = base.mode || currentMode;
+
+      if (mode === 'building') {
+        const p = { ...base };
+        let m;
+        if ((m = t.match(/(\d+)\s*(?:floor|floors|story|stories)/))) p.floors = parseInt(m[1], 10);
+        if (/more\s*floors?|add\s*floor|taller|higher/.test(t)) p.floors = Math.min(20, (p.floors || 3) + 1);
+        if (/fewer\s*floors?|less\s*floors?|shorter|lower/.test(t)) p.floors = Math.max(1, (p.floors || 3) - 1);
+
+        if ((m = t.match(/(?:make\s+it\s+|width\s+)?(\d+(?:\.\d+)?)\s*(?:studs?\s*)?wide/))) p.width = parseFloat(m[1]);
+        if ((m = t.match(/(?:make\s+it\s+|depth\s+)?(\d+(?:\.\d+)?)\s*(?:studs?\s*)?deep/))) p.depth = parseFloat(m[1]);
+        if (/wider|more\s*wide/.test(t)) p.width = Math.min(120, (p.width || 28) + 6);
+        if (/narrower/.test(t)) p.width = Math.max(10, (p.width || 28) - 4);
+
+        if (/\bbrick\b/.test(t)) p.style = 'brick';
+        if (/\bconcrete\b/.test(t)) p.style = 'concrete';
+        if (/\bmodern\b|\bglass\b/.test(t)) p.style = 'modern';
+        if (/\bwood\b/.test(t)) p.style = 'wood';
+        if (/\bmetal\b/.test(t)) p.style = 'metal';
+
+        if (/\bpitched\b|\bgable\b/.test(t)) p.roof = 'pitched';
+        if (/\bflat\s*roof\b|\bflat\b/.test(t)) p.roof = 'flat';
+
+        if (/more\s*windows?|add\s*windows?/.test(t)) p.windows = Math.min(24, (p.windows || 6) + 2);
+        if (/fewer\s*windows?|less\s*windows?|remove\s*windows?/.test(t)) p.windows = Math.max(0, (p.windows || 6) - 2);
+        if ((m = t.match(/(\d+)\s*windows?/))) p.windows = parseInt(m[1], 10);
+
+        if (/add\s*porch|with\s*porch/.test(t)) p.porch = true;
+        if (/remove\s*porch|no\s*porch/.test(t)) p.porch = false;
+        if (/add\s*balcon|with\s*balcon/.test(t)) p.balconies = true;
+        if (/remove\s*balcon|no\s*balcon/.test(t)) p.balconies = false;
+        if (/add\s*garage|with\s*garage/.test(t)) p.garage = true;
+        if (/remove\s*garage|no\s*garage/.test(t)) p.garage = false;
+
+        if (/look|style|realistic|detail/.test(t)) p.seed = Math.floor(Math.random() * 1e6);
+        return p;
+      }
+
+      // Street changes (original logic)
+      const p = { ...base };
+      let m = t.match(/(?:make\s+it\s+|set\s+length\s+to\s+|length\s+)?(\d+(?:\.\d+)?)\s*(?:studs?|long)?/);
+      if (/length|studs|long/.test(t) && m) p.length = parseFloat(m[1]);
+
+      if ((m = t.match(/(\d+)\s*lanes?/))) p.lanes = parseInt(m[1], 10);
+      if (/more\s*lanes?/.test(t)) p.lanes = Math.min(8, p.lanes + 1);
+      if (/fewer\s*lanes?|less\s*lanes?/.test(t)) p.lanes = Math.max(1, p.lanes - 1);
+
+      if (/more\s*cracks?|add\s*cracks?|extra\s*cracks?|increase\s*cracks?/.test(t)) p.cracks = Math.min(25, (p.cracks || 0) + 6);
+      if (/less\s*cracks?|fewer\s*cracks?|remove\s*cracks?|no\s*cracks?/.test(t)) p.cracks = /no\s*cracks?|remove\s*cracks?/.test(t) ? 0 : Math.max(0, p.cracks - 5);
+      if ((m = t.match(/(\d+)\s*cracks?/))) p.cracks = parseInt(m[1], 10);
+      if (/heavy\s*cracks?|lots?\s*of\s*cracks?/.test(t)) p.cracks = 14;
+
+      if (/more\s*(patches?|potholes?)|add\s*(patches?|potholes?)/.test(t)) p.patches = Math.min(15, (p.patches || 0) + 3);
+      if (/no\s*(patches?|potholes?)|remove\s*(patches?|potholes?)/.test(t)) p.patches = 0;
+      if ((m = t.match(/(\d+)\s*(?:patches?|potholes?)/))) p.patches = parseInt(m[1], 10);
+
+      if (/remove\s*sidewalks?|no\s*sidewalks?|without\s*sidewalks?/.test(t)) { p.sidewalk = false; p.curb = false; }
+      if (/add\s*sidewalks?|with\s*sidewalks?/.test(t)) { p.sidewalk = true; p.curb = true; }
+
+      if (/add\s*bike\s*lane|with\s*bike\s*lane/.test(t)) p.bike_lane = true;
+      if (/remove\s*bike\s*lane|no\s*bike\s*lane/.test(t)) p.bike_lane = false;
+      if (/add\s*parking|with\s*parking/.test(t)) p.parking = true;
+      if (/remove\s*parking|no\s*parking/.test(t)) p.parking = false;
+      if (/add\s*lights?|more\s*lights?/.test(t)) p.lights = Math.min(20, (p.lights || 0) + 2);
+      if (/remove\s*lights?|no\s*lights?/.test(t)) p.lights = 0;
+      if ((m = t.match(/(\d+)\s*(?:street\s*)?lights?/))) p.lights = parseInt(m[1], 10);
+
+      if (/add\s*crosswalks?|more\s*crosswalks?/.test(t)) p.crosswalks = Math.min(6, (p.crosswalks || 0) + 1);
+      if (/no\s*crosswalks?|remove\s*crosswalks?/.test(t)) p.crosswalks = 0;
+      if ((m = t.match(/(\d+)\s*crosswalks?/))) p.crosswalks = parseInt(m[1], 10);
+
+      if (/add\s*manholes?|more\s*manholes?/.test(t)) p.manholes = Math.min(8, (p.manholes || 0) + 2);
+      if (/no\s*manholes?|remove\s*manholes?/.test(t)) p.manholes = 0;
+
+      if (/\basphalt\b/.test(t)) p.surface = 'asphalt';
+      if (/\bconcrete\b/.test(t)) p.surface = 'concrete';
+      if (/double\s*yellow/.test(t)) p.center_line = 'double_yellow';
+      if (/single\s*yellow/.test(t)) p.center_line = 'single_yellow';
+      if (/no\s*(center\s*)?lines?/.test(t)) p.center_line = 'none';
+      if (/no\s*edge\s*lines?/.test(t)) p.edge_lines = false;
+      if (/edge\s*lines?/.test(t) && !/no\s*edge/.test(t)) p.edge_lines = true;
+
+      if (/cracks?|patches?|potholes?|wear|worn|look|realistic/.test(t)) {
+        p.seed = Math.floor(Math.random() * 1e6);
+      }
+      return p;
+    }
+
+    // ---------- UI helpers ----------
     function applyParamsToUI(p) {
-      document.getElementById('p_length').value = p.length;
-      document.getElementById('p_lanes').value = p.lanes;
-      document.getElementById('p_lane_width').value = p.lane_width;
-      document.getElementById('p_sidewalk_width').value = p.sidewalk_width;
-      document.getElementById('p_center_line').value = p.center_line;
-      document.getElementById('p_surface').value = p.surface;
-      document.getElementById('p_crosswalks').value = p.crosswalks;
-      document.getElementById('p_manholes').value = p.manholes;
-      document.getElementById('p_drains').value = p.drains;
-      document.getElementById('p_lights').value = p.lights;
-      document.getElementById('p_cracks').value = p.cracks;
-      document.getElementById('p_patches').value = p.patches;
-      document.getElementById('p_sidewalk').checked = !!p.sidewalk;
-      document.getElementById('p_curb').checked = !!p.curb;
-      document.getElementById('p_edge_lines').checked = !!p.edge_lines;
-      document.getElementById('p_parking').checked = !!p.parking;
-      document.getElementById('p_bike_lane').checked = !!p.bike_lane;
-      document.getElementById('p_grass_strip').checked = !!p.grass_strip;
+      if ((p.mode || currentMode) === 'building') {
+        document.getElementById('b_floors').value = p.floors ?? 3;
+        document.getElementById('b_floor_h').value = p.floor_h ?? 12;
+        document.getElementById('b_width').value = p.width ?? 28;
+        document.getElementById('b_depth').value = p.depth ?? 36;
+        document.getElementById('b_style').value = p.style || 'brick';
+        document.getElementById('b_roof').value = p.roof || 'flat';
+        document.getElementById('b_windows').value = p.windows ?? 6;
+        document.getElementById('b_doors').value = p.doors ?? 1;
+        document.getElementById('b_win_w').value = p.win_w ?? 3.2;
+        document.getElementById('b_win_h').value = p.win_h ?? 4.5;
+        document.getElementById('b_porch').checked = !!p.porch;
+        document.getElementById('b_balconies').checked = !!p.balconies;
+        document.getElementById('b_garage').checked = !!p.garage;
+        document.getElementById('b_ac').checked = p.ac !== false;
+        document.getElementById('b_foundation').checked = p.foundation !== false;
+        document.getElementById('b_trim').checked = p.trim !== false;
+      } else {
+        document.getElementById('p_length').value = p.length;
+        document.getElementById('p_lanes').value = p.lanes;
+        document.getElementById('p_lane_width').value = p.lane_width;
+        document.getElementById('p_sidewalk_width').value = p.sidewalk_width;
+        document.getElementById('p_center_line').value = p.center_line;
+        document.getElementById('p_surface').value = p.surface;
+        document.getElementById('p_crosswalks').value = p.crosswalks;
+        document.getElementById('p_manholes').value = p.manholes;
+        document.getElementById('p_drains').value = p.drains;
+        document.getElementById('p_lights').value = p.lights;
+        document.getElementById('p_cracks').value = p.cracks;
+        document.getElementById('p_patches').value = p.patches;
+        document.getElementById('p_sidewalk').checked = !!p.sidewalk;
+        document.getElementById('p_curb').checked = !!p.curb;
+        document.getElementById('p_edge_lines').checked = !!p.edge_lines;
+        document.getElementById('p_parking').checked = !!p.parking;
+        document.getElementById('p_bike_lane').checked = !!p.bike_lane;
+        document.getElementById('p_grass_strip').checked = !!p.grass_strip;
+      }
     }
 
     function readParamsFromUI() {
+      if (currentMode === 'building') {
+        return {
+          mode: 'building',
+          floors: +document.getElementById('b_floors').value,
+          floor_h: +document.getElementById('b_floor_h').value,
+          width: +document.getElementById('b_width').value,
+          depth: +document.getElementById('b_depth').value,
+          style: document.getElementById('b_style').value,
+          roof: document.getElementById('b_roof').value,
+          windows: +document.getElementById('b_windows').value,
+          doors: +document.getElementById('b_doors').value,
+          win_w: +document.getElementById('b_win_w').value,
+          win_h: +document.getElementById('b_win_h').value,
+          porch: document.getElementById('b_porch').checked,
+          balconies: document.getElementById('b_balconies').checked,
+          garage: document.getElementById('b_garage').checked,
+          ac: document.getElementById('b_ac').checked,
+          foundation: document.getElementById('b_foundation').checked,
+          trim: document.getElementById('b_trim').checked,
+          seed: currentParams?.seed ?? Math.floor(Math.random() * 1e6),
+        };
+      }
       return {
+        mode: 'street',
         length: +document.getElementById('p_length').value,
         lanes: +document.getElementById('p_lanes').value,
         lane_width: +document.getElementById('p_lane_width').value,
@@ -926,137 +1631,186 @@
     }
 
     function summarize(p) {
-      const bits = [
-        `${p.lanes} lane`,
-        p.surface,
-        `${p.length} studs long`,
+      if ((p.mode || currentMode) === 'building') {
+        return [
+          `${p.floors} floor`, p.style, `${p.width}×${p.depth}`,
+          p.roof + ' roof',
+          p.windows ? `${p.windows} windows/floor` : null,
+          p.doors ? `${p.doors} door(s)` : null,
+          p.porch ? 'porch' : null,
+          p.balconies ? 'balconies' : null,
+          p.garage ? 'garage' : null,
+        ].filter(Boolean).join(' · ');
+      }
+      return [
+        `${p.lanes} lane`, p.surface, `${p.length} studs`,
         p.center_line.replace('_', ' '),
         p.sidewalk ? 'sidewalks' : 'no sidewalks',
-        p.edge_lines ? 'edge lines' : null,
-        p.crosswalks ? `${p.crosswalks} crosswalks` : null,
-        p.manholes ? `${p.manholes} manholes` : null,
-        p.lights ? `${p.lights} lights` : null,
-        p.parking ? 'parking' : null,
-        p.bike_lane ? 'bike lane' : null,
         p.cracks ? `${p.cracks} cracks` : null,
-      ].filter(Boolean);
-      return bits.join(' · ');
+        p.patches ? `${p.patches} patches` : null,
+        p.lights ? `${p.lights} lights` : null,
+        p.bike_lane ? 'bike lane' : null,
+        p.parking ? 'parking' : null,
+      ].filter(Boolean).join(' · ');
     }
 
-    // ---------- API hook ----------
-    async function tryCustomAPI(promptText) {
-      const url = document.getElementById('apiUrl').value.trim();
-      if (!url) return null;
-      const key = document.getElementById('apiKey').value.trim();
-      const headers = { 'Content-Type': 'application/json' };
-      if (key) headers['Authorization'] = key.startsWith('Bearer ') ? key : `Bearer ${key}`;
-      try {
-        setStatus('<span class="info">Calling your API…</span>');
-        const res = await fetch(url, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ prompt: promptText, type: 'street_params' }),
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        // Accept either flat params or { params: {...} }
-        return data.params || data;
-      } catch (err) {
-        setStatus(`<span class="err">API error: ${err.message}. Falling back to local parser.</span>`);
-        return null;
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('tabStreet').classList.toggle('active', mode === 'street');
+      document.getElementById('tabBuilding').classList.toggle('active', mode === 'building');
+      document.getElementById('streetParams').classList.toggle('active', mode === 'street');
+      document.getElementById('buildingParams').classList.toggle('active', mode === 'building');
+      document.getElementById('streetExamples').style.display = mode === 'street' ? 'flex' : 'none';
+      document.getElementById('buildingExamples').style.display = mode === 'building' ? 'flex' : 'none';
+      document.getElementById('promptLabel').textContent = mode === 'building' ? 'Describe the building' : 'Describe the street';
+      const prompt = document.getElementById('prompt');
+      if (mode === 'building') {
+        prompt.placeholder = '3 story brick apartment, 28 wide, 36 deep, flat roof, many windows, porch';
+        if (!/building|house|apartment|office|warehouse/i.test(prompt.value)) {
+          prompt.value = '3 story brick apartment building, 28 studs wide, 36 deep, flat roof, many windows, 2 doors';
+        }
+        document.getElementById('changeInput').placeholder = 'e.g. "add more floors", "make it wider", "brick facade", "add balcony"';
+      } else {
+        prompt.placeholder = '4 lane asphalt, 160 studs long, double yellow, sidewalks both sides...';
+        document.getElementById('changeInput').placeholder = 'e.g. "add more cracks", "make it 200 studs", "remove sidewalks"';
       }
     }
 
-    // ---------- UI wiring ----------
-    async function doGenerate() {
+    function buildFromParams(p) {
+      if ((p.mode || currentMode) === 'building') buildBuilding(p);
+      else buildStreet(p);
+    }
+
+    // ---------- UI ----------
+    function doGenerate() {
       const promptText = document.getElementById('prompt').value.trim();
-      let p = null;
-
-      // Prefer custom API if configured
-      if (document.getElementById('apiUrl').value.trim()) {
-        p = await tryCustomAPI(promptText);
-      }
-      if (!p) {
-        p = parsePrompt(promptText);
-      }
-
-      // Merge any missing fields with defaults / UI
-      const defaults = parsePrompt('');
-      p = { ...defaults, ...p };
+      const p = parsePrompt(promptText);
+      // switch UI mode to match detection
+      if (p.mode !== currentMode) setMode(p.mode);
       applyParamsToUI(p);
       setStatus(`<strong>Understood:</strong> ${summarize(p)}`);
-      buildStreet(p);
+      buildFromParams(p);
     }
+
+    function doChange() {
+      const text = document.getElementById('changeInput').value.trim();
+      if (!text) return;
+      if (!currentParams) {
+        setStatus('<span class="err">Generate a model first, then apply changes.</span>');
+        return;
+      }
+      const p = applyChangeText(text, currentParams);
+      applyParamsToUI(p);
+      buildFromParams(p);
+      setStatus(`<strong>Changed:</strong> ${text} → ${summarize(p)}`);
+      document.getElementById('changeInput').value = '';
+    }
+
+    document.getElementById('tabStreet').addEventListener('click', () => setMode('street'));
+    document.getElementById('tabBuilding').addEventListener('click', () => setMode('building'));
 
     document.getElementById('btnGenerate').addEventListener('click', doGenerate);
     document.getElementById('btnParse').addEventListener('click', () => {
       const p = parsePrompt(document.getElementById('prompt').value);
+      if (p.mode !== currentMode) setMode(p.mode);
       applyParamsToUI(p);
-      setStatus(`Parsed (not built): ${summarize(p)}`);
+      setStatus(`Parsed: ${summarize(p)}`);
+    });
+    document.getElementById('btnChange').addEventListener('click', doChange);
+    document.getElementById('changeInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') doChange();
     });
     document.getElementById('btnRegen').addEventListener('click', () => {
       const p = readParamsFromUI();
-      p.seed = Math.floor(Math.random() * 1e6); // new variation
+      p.seed = Math.floor(Math.random() * 1e6);
       applyParamsToUI(p);
-      buildStreet(p);
-      setStatus(`Rebuilt with new seed · ${summarize(p)}`);
+      buildFromParams(p);
+      setStatus(`New seed · ${summarize(p)}`);
     });
 
-    // Example chips
     document.querySelectorAll('.examples button').forEach(btn => {
       btn.addEventListener('click', () => {
         document.getElementById('prompt').value = btn.dataset.ex;
       });
     });
 
-    // Live rebuild when params change (debounced)
     let t = null;
     function onParamChange() {
       clearTimeout(t);
       t = setTimeout(() => {
         if (!currentParams) return;
         const p = readParamsFromUI();
-        buildStreet(p);
+        buildFromParams(p);
         setStatus(`Updated: ${summarize(p)}`);
-      }, 280);
+      }, 260);
     }
-    document.querySelectorAll('#paramsGrid input, #paramsGrid select, .checks input').forEach(el => {
+    document.querySelectorAll('#paramsGrid input, #paramsGrid select, .checks input, #bParamsGrid input, #bParamsGrid select, #buildingParams .checks input').forEach(el => {
       el.addEventListener('change', onParamChange);
       el.addEventListener('input', onParamChange);
     });
 
-    // Export
     function downloadBlob(blob, name) {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = name;
       a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+      setTimeout(() => URL.revokeObjectURL(a.href), 2500);
     }
 
     document.getElementById('btnExportGLB').addEventListener('click', () => {
-      const exporter = new GLTFExporter();
-      exporter.parse(
-        modelRoot,
-        (result) => {
-          const blob = new Blob([result], { type: 'model/gltf-binary' });
-          downloadBlob(blob, `street_${currentParams?.lanes || 2}lane_${currentParams?.length || 120}.glb`);
-          setStatus('GLB exported. Import into Blender or convert for Roblox Studio mesh importer.');
-        },
-        (err) => setStatus(`<span class="err">Export failed: ${err}</span>`),
-        { binary: true }
-      );
+      new GLTFExporter().parse(modelRoot, (result) => {
+        const name = currentMode === 'building'
+          ? `building_${currentParams?.floors || 3}f_${currentParams?.width || 28}x${currentParams?.depth || 36}.glb`
+          : `street_${currentParams?.lanes || 2}lane_${currentParams?.length || 120}.glb`;
+        downloadBlob(new Blob([result], { type: 'model/gltf-binary' }), name);
+        setStatus('GLB exported.');
+      }, (err) => setStatus(`<span class="err">Export failed: ${err}</span>`), { binary: true });
     });
 
     document.getElementById('btnExportOBJ').addEventListener('click', () => {
-      const exporter = new OBJExporter();
-      const result = exporter.parse(modelRoot);
-      const blob = new Blob([result], { type: 'text/plain' });
-      downloadBlob(blob, `street_${currentParams?.lanes || 2}lane_${currentParams?.length || 120}.obj`);
-      setStatus('OBJ exported. Open in Blender, then export FBX / mesh for Roblox.');
+      const result = new OBJExporter().parse(modelRoot);
+      const name = currentMode === 'building'
+        ? `building_${currentParams?.floors || 3}f_${currentParams?.width || 28}x${currentParams?.depth || 36}.obj`
+        : `street_${currentParams?.lanes || 2}lane_${currentParams?.length || 120}.obj`;
+      downloadBlob(new Blob([result], { type: 'text/plain' }), name);
+      setStatus('OBJ exported.');
     });
 
-    // First build
+    // ---------- Public API ----------
+    window.AIPilotAPI = {
+      generate(prompt) {
+        document.getElementById('prompt').value = prompt || '';
+        doGenerate();
+        return { ok: true, mode: currentMode, params: { ...currentParams } };
+      },
+      applyChange(text) {
+        document.getElementById('changeInput').value = text || '';
+        doChange();
+        return { ok: true, mode: currentMode, params: { ...currentParams } };
+      },
+      getParams() { return currentParams ? { ...currentParams } : null; },
+      setParams(obj) {
+        if (!obj || typeof obj !== 'object') return { ok: false };
+        const mode = obj.mode || currentMode;
+        const p = { ...(currentParams || (mode === 'building' ? parseBuildingPrompt('') : parseStreetPrompt(''))), ...obj, mode };
+        if (mode !== currentMode) setMode(mode);
+        applyParamsToUI(p);
+        buildFromParams(p);
+        return { ok: true, mode: currentMode, params: { ...currentParams } };
+      },
+      setMode(mode) {
+        if (mode === 'street' || mode === 'building') {
+          setMode(mode);
+          return { ok: true, mode };
+        }
+        return { ok: false };
+      },
+      exportGLB() { document.getElementById('btnExportGLB').click(); },
+      exportOBJ() { document.getElementById('btnExportOBJ').click(); },
+      version: '1.2.0-streets-buildings'
+    };
+
+    // Initial build (street, same as before)
     doGenerate();
   </script>
 </body>
