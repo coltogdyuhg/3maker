@@ -411,7 +411,33 @@
           <label><input type="checkbox" id="b_stairs" checked> Stairs</label>
           <label><input type="checkbox" id="b_floorslabs" checked> Floor slabs</label>
           <label><input type="checkbox" id="b_int_doors" checked> Interior doors</label>
+          <label><input type="checkbox" id="b_street_front"> Street in front</label>
         </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <label>Custom materials (import your own)</label>
+      <div class="api-box" style="padding:10px;">
+        <small style="margin-top:0;margin-bottom:8px;">Upload image textures (PNG/JPG). Then regenerate — sidewalks, road, or walls use your file. Cracks still layer on top of the road.</small>
+        <div style="display:flex;flex-direction:column;gap:7px;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:0.72rem;color:var(--muted);width:72px;">Sidewalk</span>
+            <input type="file" id="texSidewalk" accept="image/*" style="font-size:0.72rem;flex:1;color:var(--text);" />
+            <button type="button" class="secondary" id="clearSidewalk" style="flex:none;padding:6px 8px;font-size:0.7rem;">Clear</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:0.72rem;color:var(--muted);width:72px;">Road</span>
+            <input type="file" id="texRoad" accept="image/*" style="font-size:0.72rem;flex:1;color:var(--text);" />
+            <button type="button" class="secondary" id="clearRoad" style="flex:none;padding:6px 8px;font-size:0.7rem;">Clear</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="font-size:0.72rem;color:var(--muted);width:72px;">Wall</span>
+            <input type="file" id="texWall" accept="image/*" style="font-size:0.72rem;flex:1;color:var(--text);" />
+            <button type="button" class="secondary" id="clearWall" style="flex:none;padding:6px 8px;font-size:0.7rem;">Clear</button>
+          </div>
+        </div>
+        <div id="texStatus" style="font-size:0.7rem;color:var(--muted);margin-top:8px;">No custom textures loaded.</div>
       </div>
     </div>
 
@@ -522,6 +548,15 @@ AIPilotAPI.exportOBJ()</code>
     let asphaltTexture = null;
     let concreteTexture = null;
     let brickTexture = null;
+    let sidewalkTexture = null;
+    // User-imported custom textures (image files)
+    const customTextures = {
+      sidewalk: null,
+      road: null,
+      wall: null,
+      ground: null,
+    };
+    let customMeshRoot = null; // optional imported mesh props
 
     function resize() {
       const w = container.clientWidth, h = container.clientHeight;
@@ -627,6 +662,84 @@ AIPilotAPI.exportOBJ()</code>
       return tex;
     }
 
+    function makeSidewalkTexture(size = 512) {
+      // Realistic concrete sidewalk: large slabs, expansion joints, grit, stains
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      // base concrete
+      const img = ctx.createImageData(size, size);
+      const data = img.data;
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const i = (y * size + x) * 4;
+          const n1 = (Math.sin(x * 0.04) * Math.cos(y * 0.05) + 1) * 0.5;
+          const n2 = ((x * 7.13 + y * 3.71) % 17) / 17;
+          const v = (n1 * 0.55 + n2 * 0.45 - 0.5) * 22;
+          const base = 168 + v;
+          data[i] = Math.max(0, Math.min(255, base));
+          data[i + 1] = Math.max(0, Math.min(255, base - 2));
+          data[i + 2] = Math.max(0, Math.min(255, base - 6));
+          data[i + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      // slab grid (large concrete panels)
+      const slab = 96;
+      ctx.strokeStyle = 'rgba(40,40,45,0.55)';
+      ctx.lineWidth = 3;
+      for (let x = 0; x <= size; x += slab) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, size); ctx.stroke();
+      }
+      for (let y = 0; y <= size; y += slab) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(size, y); ctx.stroke();
+      }
+      // lighter inner joint lines
+      ctx.strokeStyle = 'rgba(120,120,125,0.35)';
+      ctx.lineWidth = 1.5;
+      for (let x = slab / 2; x < size; x += slab) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, size); ctx.stroke();
+      }
+      // grit / small stones
+      for (let i = 0; i < 1200; i++) {
+        const x = Math.random() * size, y = Math.random() * size;
+        const g = 100 + Math.random() * 80;
+        ctx.fillStyle = `rgba(${g},${g - 2},${g - 5},${0.15 + Math.random() * 0.25})`;
+        ctx.fillRect(x, y, 1 + Math.random() * 2, 1 + Math.random() * 2);
+      }
+      // dark stains / wear patches
+      ctx.globalAlpha = 0.12;
+      for (let i = 0; i < 18; i++) {
+        const x = Math.random() * size, y = Math.random() * size;
+        const r = 8 + Math.random() * 28;
+        const grd = ctx.createRadialGradient(x, y, 0, x, y, r);
+        grd.addColorStop(0, 'rgba(30,28,25,0.9)');
+        grd.addColorStop(1, 'rgba(30,28,25,0)');
+        ctx.fillStyle = grd;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      // faint cracks
+      ctx.strokeStyle = 'rgba(20,20,22,0.35)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 8; i++) {
+        let x = Math.random() * size, y = Math.random() * size;
+        ctx.beginPath(); ctx.moveTo(x, y);
+        for (let s = 0; s < 6; s++) {
+          x += (Math.random() - 0.5) * 40;
+          y += (Math.random() - 0.5) * 40;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.repeat.set(3, 1.2);
+      tex.anisotropy = 8;
+      return tex;
+    }
+
     function ensureTextures() {
       if (!asphaltTexture) {
         asphaltTexture = makeNoiseTexture(512, [38, 38, 42], { stones: true, variation: 26, stoneCount: 2200, stoneSize: 1.6 });
@@ -639,10 +752,51 @@ AIPilotAPI.exportOBJ()</code>
       if (!brickTexture) {
         brickTexture = makeBrickTexture(512);
       }
+      if (!sidewalkTexture) {
+        sidewalkTexture = makeSidewalkTexture(512);
+      }
+    }
+
+    function sidewalkMaterial() {
+      ensureTextures();
+      const map = customTextures.sidewalk || sidewalkTexture;
+      return new THREE.MeshStandardMaterial({
+        map,
+        color: customTextures.sidewalk ? 0xffffff : 0xc8c8cc,
+        roughness: 0.9,
+        metalness: 0.02,
+      });
+    }
+
+    function loadImageTexture(file, slot) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const loader = new THREE.TextureLoader();
+        loader.load(url, (tex) => {
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = 8;
+          if (slot === 'sidewalk') tex.repeat.set(3, 1.2);
+          else if (slot === 'road') tex.repeat.set(8, 2.2);
+          else if (slot === 'wall') tex.repeat.set(4, 6);
+          else tex.repeat.set(4, 4);
+          customTextures[slot] = tex;
+          URL.revokeObjectURL(url);
+          resolve(tex);
+        }, undefined, reject);
+      });
     }
 
     function roadMaterial(surface, tone = 1) {
       ensureTextures();
+      if (customTextures.road) {
+        return new THREE.MeshStandardMaterial({
+          map: customTextures.road,
+          color: 0xffffff,
+          roughness: 0.92,
+          metalness: 0.03,
+        });
+      }
       if (surface === 'asphalt') {
         return new THREE.MeshStandardMaterial({
           map: asphaltTexture,
@@ -789,12 +943,7 @@ AIPilotAPI.exportOBJ()</code>
 
       const roadMat = roadMaterial(surface, tone);
       const curbMat = plainMat(0x6a6a72, { roughness: 0.9 });
-      const sideMat = new THREE.MeshStandardMaterial({
-        map: (ensureTextures(), concreteTexture),
-        color: 0xb8b8be,
-        roughness: 0.87,
-        metalness: 0.02,
-      });
+      const sideMat = sidewalkMaterial();
       const yellowMat = plainMat(0xe6c61a, { roughness: 0.52, metalness: 0.08 });
       const whiteMat = plainMat(0xeaeaea, { roughness: 0.58 });
       const darkMetal = plainMat(0x2c2c30, { metalness: 0.72, roughness: 0.38 });
@@ -980,6 +1129,14 @@ AIPilotAPI.exportOBJ()</code>
     // ---------- Building materials ----------
     function wallMaterial(style) {
       ensureTextures();
+      if (customTextures.wall) {
+        return new THREE.MeshStandardMaterial({
+          map: customTextures.wall,
+          color: 0xffffff,
+          roughness: 0.85,
+          metalness: 0.05,
+        });
+      }
       if (style === 'brick') {
         return new THREE.MeshStandardMaterial({
           map: brickTexture,
@@ -1604,10 +1761,51 @@ AIPilotAPI.exportOBJ()</code>
       // Ground skirt / slight overfill so it sits cleanly
       modelRoot.add(boxMesh(width + 0.3, 0.15, depth + 0.3, 0, 0.05, 0, foundMat));
 
+      // Optional street in front of building (with realistic cracks / markings)
+      if (p.street_front) {
+        const streetLen = Math.max(width + 20, 40);
+        const streetW = 18; // ~3 lanes
+        const RH = 0.38;
+        const streetZ = depth / 2 + 6 + streetW / 2;
+        const roadMat = roadMaterial('asphalt', 1);
+        const sideMat2 = sidewalkMaterial();
+        const yellowMat = plainMat(0xe6c61a, { roughness: 0.52, metalness: 0.08 });
+        const whiteMat = plainMat(0xeaeaea, { roughness: 0.58 });
+        const crackMat = plainMat(0x121214, { roughness: 1 });
+        // road slab
+        modelRoot.add(boxMesh(streetLen, RH, streetW, 0, RH / 2, streetZ, roadMat));
+        // sidewalks both sides of this street strip
+        modelRoot.add(boxMesh(streetLen, RH + 0.35, 4.5, 0, (RH + 0.35) / 2, streetZ - streetW / 2 - 2.4, sideMat2));
+        modelRoot.add(boxMesh(streetLen, RH + 0.35, 4.5, 0, (RH + 0.35) / 2, streetZ + streetW / 2 + 2.4, sideMat2));
+        // curb strips
+        const curbMat2 = plainMat(0x6a6a72, { roughness: 0.9 });
+        modelRoot.add(boxMesh(streetLen, 0.45, 0.4, 0, RH + 0.22, streetZ - streetW / 2 - 0.15, curbMat2));
+        modelRoot.add(boxMesh(streetLen, 0.45, 0.4, 0, RH + 0.22, streetZ + streetW / 2 + 0.15, curbMat2));
+        // center double yellow
+        modelRoot.add(boxMesh(streetLen * 0.96, 0.022, 0.11, 0, RH + 0.015, streetZ - 0.16, yellowMat));
+        modelRoot.add(boxMesh(streetLen * 0.96, 0.022, 0.11, 0, RH + 0.015, streetZ + 0.16, yellowMat));
+        // edge lines
+        modelRoot.add(boxMesh(streetLen * 0.96, 0.022, 0.1, 0, RH + 0.015, streetZ - streetW / 2 + 0.35, whiteMat));
+        modelRoot.add(boxMesh(streetLen * 0.96, 0.022, 0.1, 0, RH + 0.015, streetZ + streetW / 2 - 0.35, whiteMat));
+        // cracks layered on road
+        const crackCount = 8 + Math.floor(rng() * 8);
+        for (let i = 0; i < crackCount; i++) {
+          const cx = (rng() - 0.5) * streetLen * 0.85;
+          const cz = streetZ + (rng() - 0.5) * streetW * 0.7;
+          addCrack(modelRoot, rng, cx, cz, RH, 2 + rng() * 5, crackMat);
+        }
+        // a couple patches
+        for (let i = 0; i < 3; i++) {
+          const px = (rng() - 0.5) * streetLen * 0.7;
+          const pz = streetZ + (rng() - 0.5) * streetW * 0.5;
+          modelRoot.add(boxMesh(1.2 + rng() * 2, 0.03, 1 + rng() * 1.5, px, RH + 0.02, pz, plainMat(0x35353c, { roughness: 0.94 })));
+        }
+      }
+
       frameCamera();
       const tris = countTris();
       document.getElementById('modelInfo').innerHTML =
-        `<strong>${floors}F ${style}</strong> · ${width}×${depth} · ${roofType} roof${hasInterior ? ' · interior' : ''} · ~${tris} tris · seed ${seed}`;
+        `<strong>${floors}F ${style}</strong> · ${width}×${depth} · ${roofType} roof${hasInterior ? ' · interior' : ''}${p.street_front ? ' · street' : ''} · ~${tris} tris · seed ${seed}`;
 
       currentParams = {
         mode: 'building',
@@ -1622,6 +1820,7 @@ AIPilotAPI.exportOBJ()</code>
         int_doors: p.int_doors !== false,
         lobby: !!(p.lobby || p.checkin || floors >= 8),
         checkin: !!(p.lobby || p.checkin || floors >= 8),
+        street_front: !!p.street_front,
         seed,
       };
       currentMode = 'building';
@@ -1810,6 +2009,8 @@ AIPilotAPI.exportOBJ()</code>
         p.balconies = false;
         p.floor_h = Math.max(p.floor_h, 12);
       }
+
+      if (/\bstreet\s*in\s*front\b|\bwith\s*street\b|\bstreet\s*out\s*front\b/.test(t)) p.street_front = true;
       if (/\bwarehouse\b/.test(t)) {
         p.floors = p.floors === 3 ? 1 : p.floors;
         p.style = p.style === 'brick' ? 'metal' : p.style;
@@ -1921,6 +2122,9 @@ AIPilotAPI.exportOBJ()</code>
           p.stairs = true;
         }
 
+        if (/add\s*street|with\s*street|street\s*in\s*front|street\s*out\s*front/.test(t)) p.street_front = true;
+        if (/remove\s*street|no\s*street/.test(t)) p.street_front = false;
+
         if (/look|style|realistic|detail/.test(t)) p.seed = Math.floor(Math.random() * 1e6);
         return p;
       }
@@ -2000,6 +2204,7 @@ AIPilotAPI.exportOBJ()</code>
         document.getElementById('b_stairs').checked = p.stairs !== false;
         document.getElementById('b_floorslabs').checked = p.floorslabs !== false;
         document.getElementById('b_int_doors').checked = p.int_doors !== false;
+        document.getElementById('b_street_front').checked = !!p.street_front;
       } else {
         document.getElementById('p_length').value = p.length;
         document.getElementById('p_lanes').value = p.lanes;
@@ -2048,6 +2253,7 @@ AIPilotAPI.exportOBJ()</code>
           stairs: document.getElementById('b_stairs').checked,
           floorslabs: document.getElementById('b_floorslabs').checked,
           int_doors: document.getElementById('b_int_doors').checked,
+          street_front: document.getElementById('b_street_front').checked,
           seed: currentParams?.seed ?? Math.floor(Math.random() * 1e6),
         };
       }
@@ -2272,8 +2478,54 @@ AIPilotAPI.exportOBJ()</code>
       },
       exportGLB() { document.getElementById('btnExportGLB').click(); },
       exportOBJ() { document.getElementById('btnExportOBJ').click(); },
-      version: '1.5.0-realistic-glass'
+      version: '1.6.0-custom-materials'
     };
+
+    // ---------- Custom texture import ----------
+    function updateTexStatus() {
+      const parts = [];
+      if (customTextures.sidewalk) parts.push('sidewalk');
+      if (customTextures.road) parts.push('road');
+      if (customTextures.wall) parts.push('wall');
+      document.getElementById('texStatus').textContent = parts.length
+        ? `Loaded: ${parts.join(', ')}. Regenerate or tweak a param to apply.`
+        : 'No custom textures loaded.';
+    }
+    function bindTexInput(inputId, slot, clearId) {
+      const el = document.getElementById(inputId);
+      el.addEventListener('change', async () => {
+        const file = el.files && el.files[0];
+        if (!file) return;
+        try {
+          await loadImageTexture(file, slot);
+          updateTexStatus();
+          setStatus(`<strong>Texture:</strong> ${slot} ← ${file.name}. Rebuilding…`);
+          if (currentParams) {
+            const p = readParamsFromUI();
+            buildFromParams(p);
+          }
+        } catch (e) {
+          setStatus(`<span class="err">Texture load failed: ${e.message || e}</span>`);
+        }
+      });
+      document.getElementById(clearId).addEventListener('click', () => {
+        if (customTextures[slot]) {
+          customTextures[slot].dispose?.();
+          customTextures[slot] = null;
+        }
+        el.value = '';
+        updateTexStatus();
+        if (currentParams) buildFromParams(readParamsFromUI());
+        setStatus(`Cleared ${slot} texture.`);
+      });
+    }
+    bindTexInput('texSidewalk', 'sidewalk', 'clearSidewalk');
+    bindTexInput('texRoad', 'road', 'clearRoad');
+    bindTexInput('texWall', 'wall', 'clearWall');
+
+    // Change phrases for street-in-front
+    const _origApply = applyChangeText;
+    // (street_front handled via checkbox + parser below)
 
     // Initial build (street, same as before)
     doGenerate();
