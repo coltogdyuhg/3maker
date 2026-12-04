@@ -281,7 +281,7 @@
   <aside id="sidebar">
     <div class="header">
       <h1><span>AIPilot Web</span></h1>
-      <p>Realistic parametric streets &amp; buildings. Accurate stud dimensions for Roblox / AIPilot.</p>
+      <p>Realistic parametric streets &amp; buildings — concrete sidewalks, proper windows/doors, interiors. Stud-accurate for Roblox / AIPilot.</p>
     </div>
 
     <div class="mode-tabs">
@@ -370,7 +370,7 @@
       <div class="params-panel" id="buildingParams">
         <div class="params-grid" id="bParamsGrid">
           <div class="param"><label>Floors</label><input type="number" id="b_floors" value="3" min="1" max="40" step="1"></div>
-          <div class="param"><label>Floor height</label><input type="number" id="b_floor_h" value="12" min="8" max="20" step="0.5"></div>
+          <div class="param"><label>Floor height</label><input type="number" id="b_floor_h" value="11" min="8" max="20" step="0.5"></div>
           <div class="param"><label>Width (studs)</label><input type="number" id="b_width" value="28" min="10" max="120" step="1"></div>
           <div class="param"><label>Depth (studs)</label><input type="number" id="b_depth" value="36" min="10" max="120" step="1"></div>
           <div class="param">
@@ -395,8 +395,8 @@
           </div>
           <div class="param"><label>Windows / floor</label><input type="number" id="b_windows" value="6" min="0" max="24" step="1"></div>
           <div class="param"><label>Doors</label><input type="number" id="b_doors" value="1" min="0" max="4" step="1"></div>
-          <div class="param"><label>Window width</label><input type="number" id="b_win_w" value="3.2" min="1.5" max="8" step="0.2"></div>
-          <div class="param"><label>Window height</label><input type="number" id="b_win_h" value="4.5" min="2" max="10" step="0.2"></div>
+          <div class="param"><label>Window width</label><input type="number" id="b_win_w" value="3.0" min="1.5" max="8" step="0.2"></div>
+          <div class="param"><label>Window height</label><input type="number" id="b_win_h" value="5.0" min="2" max="10" step="0.2"></div>
           <div class="param"><label>Rooms / floor</label><input type="number" id="b_rooms" value="4" min="1" max="12" step="1"></div>
           <div class="param"><label>Interior wall T</label><input type="number" id="b_wall_t" value="0.4" min="0.2" max="1" step="0.05"></div>
         </div>
@@ -663,8 +663,7 @@ AIPilotAPI.exportOBJ()</code>
     }
 
     function makeSidewalkTexture(size = 1024) {
-      // Weathered poured concrete based on the supplied reference photo:
-      // cool gray aggregate, pitting, dark stains, irregular cracks and grit.
+      // Clean poured concrete: light gray, fine aggregate, control joints, minimal staining.
       const c = document.createElement('canvas');
       c.width = c.height = size;
       const ctx = c.getContext('2d');
@@ -673,86 +672,98 @@ AIPilotAPI.exportOBJ()</code>
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
           const i = (y * size + x) * 4;
-          const broad = (Math.sin(x * 0.013 + Math.sin(y * 0.009)) + Math.cos(y * 0.017 + x * 0.006)) * 3.1;
-          const mid = (Math.sin(x * 0.071) * Math.cos(y * 0.063)) * 3.8;
-          const grain = (Math.random() - 0.5) * 17;
-          const v = 151 + broad + mid + grain;
-          data[i] = Math.max(0, Math.min(255, v + 1));
-          data[i + 1] = Math.max(0, Math.min(255, v + 1));
-          data[i + 2] = Math.max(0, Math.min(255, v + 3));
+          // Subtle low-frequency variation + fine grain for real concrete
+          const broad = (Math.sin(x * 0.008 + y * 0.006) + Math.cos(y * 0.011 - x * 0.005)) * 2.2;
+          const mid = (Math.sin(x * 0.055) * Math.cos(y * 0.048)) * 2.4;
+          const grain = (Math.random() - 0.5) * 9;
+          const v = 178 + broad + mid + grain; // lighter, cleaner gray
+          data[i]     = Math.max(0, Math.min(255, v));
+          data[i + 1] = Math.max(0, Math.min(255, v + 0.5));
+          data[i + 2] = Math.max(0, Math.min(255, v + 1.5));
           data[i + 3] = 255;
         }
       }
       ctx.putImageData(img, 0, 0);
 
-      // Cloudy discoloration and old damp/oil marks.
-      for (let i = 0; i < 85; i++) {
+      // Soft, sparse discoloration (not dirty stains)
+      for (let i = 0; i < 28; i++) {
         const x = Math.random() * size, y = Math.random() * size;
-        const rx = 8 + Math.random() * 65, ry = 6 + Math.random() * 48;
-        const g = 65 + Math.random() * 75;
+        const rx = 12 + Math.random() * 50, ry = 10 + Math.random() * 40;
+        const g = 150 + Math.random() * 40;
         const grd = ctx.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry));
-        grd.addColorStop(0, `rgba(${g},${g},${g + 3},${0.10 + Math.random() * 0.12})`);
-        grd.addColorStop(1, 'rgba(70,70,74,0)');
+        grd.addColorStop(0, `rgba(${g},${g},${g + 2},${0.04 + Math.random() * 0.06})`);
+        grd.addColorStop(1, 'rgba(160,160,164,0)');
         ctx.fillStyle = grd;
         ctx.save(); ctx.translate(x, y); ctx.scale(rx / Math.max(rx, ry), ry / Math.max(rx, ry));
         ctx.beginPath(); ctx.arc(0, 0, Math.max(rx, ry), 0, Math.PI * 2); ctx.fill(); ctx.restore();
       }
 
-      // Fine sand, exposed aggregate and dark pinhole pores.
-      for (let i = 0; i < 19000; i++) {
+      // Fine exposed aggregate / sand texture (subtle)
+      for (let i = 0; i < 14000; i++) {
         const x = Math.random() * size, y = Math.random() * size;
-        const dark = Math.random() < 0.58;
-        const g = dark ? 45 + Math.random() * 85 : 185 + Math.random() * 55;
-        const a = 0.10 + Math.random() * 0.34;
-        ctx.fillStyle = `rgba(${g},${g},${g + (dark ? 2 : 4)},${a})`;
-        const r = Math.random() < 0.9 ? 1 : 1 + Math.random() * 2.2;
-        ctx.fillRect(x, y, r, r);
+        const dark = Math.random() < 0.45;
+        const g = dark ? 110 + Math.random() * 50 : 195 + Math.random() * 35;
+        const a = 0.06 + Math.random() * 0.18;
+        ctx.fillStyle = `rgba(${g},${g},${g + 2},${a})`;
+        ctx.fillRect(x, y, 1, 1);
       }
 
-      // Fine, wandering cracks with a dark center and a faint broken edge.
-      function crack(x, y, length, angle, width = 1) {
+      // Control joints (straight, recessed, concrete-panel look)
+      ctx.strokeStyle = 'rgba(110,110,114,0.55)';
+      ctx.lineWidth = 2.2;
+      const joint = size * 0.5;
+      ctx.beginPath(); ctx.moveTo(0, joint); ctx.lineTo(size, joint); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(joint, 0); ctx.lineTo(joint, size); ctx.stroke();
+      // thinner secondary lines
+      ctx.strokeStyle = 'rgba(120,120,124,0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(0, joint * 0.5); ctx.lineTo(size, joint * 0.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, joint * 1.5); ctx.lineTo(size, joint * 1.5); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(joint * 0.5, 0); ctx.lineTo(joint * 0.5, size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(joint * 1.5, 0); ctx.lineTo(joint * 1.5, size); ctx.stroke();
+
+      // Very sparse, short hairline cracks only
+      function crack(x, y, length, angle, width = 0.7) {
         const pts = [[x, y]];
         let travelled = 0;
         while (travelled < length) {
-          angle += (Math.random() - 0.5) * 0.52;
-          const step = 5 + Math.random() * 13;
+          angle += (Math.random() - 0.5) * 0.35;
+          const step = 4 + Math.random() * 9;
           x += Math.cos(angle) * step; y += Math.sin(angle) * step;
           pts.push([x, y]); travelled += step;
         }
         ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         ctx.beginPath(); pts.forEach((pt, i) => i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]));
-        ctx.strokeStyle = 'rgba(65,65,67,0.24)'; ctx.lineWidth = width + 2.1; ctx.stroke();
-        ctx.beginPath(); pts.forEach((pt, i) => i ? ctx.lineTo(pt[0], pt[1]) : ctx.moveTo(pt[0], pt[1]));
-        ctx.strokeStyle = 'rgba(35,35,37,0.72)'; ctx.lineWidth = Math.max(0.55, width * 0.62); ctx.stroke();
+        ctx.strokeStyle = 'rgba(90,90,94,0.35)'; ctx.lineWidth = width; ctx.stroke();
       }
-      // Keep sidewalk cracking very sparse: one short, subtle hairline per texture tile.
-      if (Math.random() < 0.7) {
-        crack(size * (0.18 + Math.random() * 0.64), size * (0.18 + Math.random() * 0.64),
-          18 + Math.random() * 28, Math.random() * Math.PI * 2, 0.35 + Math.random() * 0.2);
+      if (Math.random() < 0.45) {
+        crack(size * (0.2 + Math.random() * 0.6), size * (0.2 + Math.random() * 0.6),
+          12 + Math.random() * 18, Math.random() * Math.PI * 2, 0.5);
       }
 
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       tex.colorSpace = THREE.SRGBColorSpace;
-      tex.repeat.set(1.15, 1.15);
+      tex.repeat.set(1.4, 1.4);
       tex.anisotropy = 8;
       return tex;
     }
 
     function ensureTextures() {
       if (!asphaltTexture) {
-        asphaltTexture = makeNoiseTexture(512, [38, 38, 42], { stones: true, variation: 26, stoneCount: 2200, stoneSize: 1.6 });
-        asphaltTexture.repeat.set(8, 2.2);
+        // Darker, denser asphalt with finer aggregate for realistic road surface
+        asphaltTexture = makeNoiseTexture(512, [32, 32, 35], { stones: true, variation: 22, stoneCount: 2800, stoneSize: 1.25 });
+        asphaltTexture.repeat.set(10, 2.6);
       }
       if (!concreteTexture) {
-        concreteTexture = makeNoiseTexture(512, [155, 155, 160], { stones: true, variation: 18, stoneCount: 900, stoneSize: 1.1 });
+        concreteTexture = makeNoiseTexture(512, [158, 158, 163], { stones: true, variation: 16, stoneCount: 1100, stoneSize: 1.0 });
         concreteTexture.repeat.set(5, 1.6);
       }
       if (!brickTexture) {
         brickTexture = makeBrickTexture(512);
       }
       if (!sidewalkTexture) {
-        sidewalkTexture = makeSidewalkTexture(512);
+        sidewalkTexture = makeSidewalkTexture(1024);
       }
     }
 
@@ -761,9 +772,9 @@ AIPilotAPI.exportOBJ()</code>
       const map = customTextures.sidewalk || sidewalkTexture;
       return new THREE.MeshStandardMaterial({
         map,
-        color: customTextures.sidewalk ? 0xffffff : 0xc8c8cc,
-        roughness: 0.9,
-        metalness: 0.02,
+        color: customTextures.sidewalk ? 0xffffff : 0xe2e2e6,
+        roughness: 0.88,
+        metalness: 0.015,
       });
     }
 
@@ -986,32 +997,29 @@ AIPilotAPI.exportOBJ()</code>
             const sz = edge + s * (0.42 + swW / 2);
             const slabTop = RH + CH - 0.02;
             const slabH = slabTop;
-            const tile = 5.4;
-            const jointGap = 0.12;
-            // Unevenly weathered concrete panels, separated by dark, recessed joints.
+            const tile = 6.0; // standard concrete panel size
+            const jointGap = 0.10;
+            // Clean concrete sidewalk panels with recessed control joints
             for (let x = x0; x < x1 - 0.2; x += tile) {
               const panelW = Math.min(tile - jointGap, x1 - x);
               if (panelW <= 0.15) continue;
               const panelX = x + panelW / 2;
               modelRoot.add(boxMesh(panelW, slabH, swW, panelX, slabH / 2, sz, sideMat));
-              // Sparse weeds growing from a few expansion joints, like the reference.
-              if (Math.random() < 0.48) {
+              // Very occasional tiny weed in joint (rare)
+              if (Math.random() < 0.12) {
                 const wx = x + tile - jointGap / 2;
-                const wz = sz + (Math.random() - 0.5) * swW * 0.72;
-                const weedMat = plainMat(0x526b32, { roughness: 1 });
-                const count = 2 + Math.floor(Math.random() * 3);
-                for (let wi = 0; wi < count; wi++) {
-                  const h = 0.10 + Math.random() * 0.16;
-                  const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.018, h, 4), weedMat);
-                  leaf.position.set(wx + (Math.random() - 0.5) * 0.10, slabTop + h * 0.42, wz + (Math.random() - 0.5) * 0.12);
-                  leaf.rotation.z = (Math.random() - 0.5) * 0.9;
-                  leaf.castShadow = true;
-                  modelRoot.add(leaf);
-                }
+                const wz = sz + (Math.random() - 0.5) * swW * 0.55;
+                const weedMat = plainMat(0x4a6a30, { roughness: 1 });
+                const h = 0.08 + Math.random() * 0.12;
+                const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.015, h, 4), weedMat);
+                leaf.position.set(wx, slabTop + h * 0.4, wz);
+                leaf.rotation.z = (Math.random() - 0.5) * 0.6;
+                leaf.castShadow = true;
+                modelRoot.add(leaf);
               }
             }
-            // A continuous, narrow recessed joint at the building-side edge.
-            modelRoot.add(boxMesh(length * 0.98, 0.018, 0.055, 0, slabTop + 0.002, edge + s * (0.42 + swW - 0.12), jointMat));
+            // Recessed edge joint along building side
+            modelRoot.add(boxMesh(length * 0.98, 0.016, 0.05, 0, slabTop + 0.002, edge + s * (0.42 + swW - 0.10), jointMat));
           }
         }
       }
@@ -1195,18 +1203,18 @@ AIPilotAPI.exportOBJ()</code>
     }
 
     function glassMat(modern = false) {
-      // Clearly transparent glass so you can see interior through windows
+      // Highly transparent glass so interiors read clearly through windows
       return new THREE.MeshPhysicalMaterial({
-        color: modern ? 0xb8d0e0 : 0x8aacc0,
-        roughness: 0.04,
+        color: modern ? 0xc0d8e8 : 0x9ab8c8,
+        roughness: 0.03,
         metalness: 0.0,
-        transmission: 0.85,
-        thickness: 0.4,
+        transmission: 0.92,
+        thickness: 0.35,
         transparent: true,
-        opacity: 0.22,
-        ior: 1.45,
-        reflectivity: 0.5,
-        envMapIntensity: 1.0,
+        opacity: 0.18,
+        ior: 1.5,
+        reflectivity: 0.45,
+        envMapIntensity: 1.1,
         side: THREE.DoubleSide,
         depthWrite: false,
       });
@@ -1227,21 +1235,23 @@ AIPilotAPI.exportOBJ()</code>
       clearModel();
 
       const floors = Math.max(1, Math.min(40, +p.floors || 3));
-      const floorH = Math.max(8, Math.min(20, +p.floor_h || 12));
+      // Floor height defaults closer to real building proportions (studs)
+      const floorH = Math.max(8, Math.min(20, +p.floor_h || 11));
       const width = Math.max(10, Math.min(120, +p.width || 28));
       const depth = Math.max(10, Math.min(120, +p.depth || 36));
       const style = p.style || 'brick';
       const roofType = p.roof || 'flat';
       const winPerFloor = Math.max(0, Math.min(24, +p.windows || 6));
       const doors = Math.max(0, Math.min(4, +p.doors || 1));
-      const winW = Math.max(1.5, Math.min(8, +p.win_w || 3.2));
-      const winH = Math.max(2, Math.min(10, +p.win_h || 4.5));
+      // Window size scaled to floor height for better proportions
+      const winW = Math.max(1.5, Math.min(8, +p.win_w || 3.0));
+      const winH = Math.max(2, Math.min(10, +p.win_h || Math.min(5.2, floorH * 0.48)));
       const seed = p.seed != null ? p.seed : Math.floor(Math.random() * 1e6);
       const rng = mulberry32(seed);
 
-      const wallT = 0.55; // exterior wall thickness
+      const wallT = 0.6; // exterior wall thickness (slightly thicker for realism)
       const intWallT = Math.max(0.2, Math.min(1, +p.wall_t || 0.4));
-      const foundH = p.foundation ? 1.4 : 0.2;
+      const foundH = p.foundation !== false ? 1.5 : 0.2;
       const totalH = foundH + floors * floorH;
       const hasInterior = !!p.interior;
       const rooms = Math.max(1, Math.min(12, +p.rooms || 4));
@@ -1601,60 +1611,62 @@ AIPilotAPI.exportOBJ()</code>
         }
       }
 
-      // Windows — realistic recessed frames, mullions, transparent glass
+      // Windows — deeper recess, proper frame thickness, realistic mullions & sill
       function placeWindow(x, y, z, facing) {
         // facing: 0 = front(+z), 1 = back(-z), 2 = left(-x), 3 = right(+x)
         const g = new THREE.Group();
-        const recess = hasInterior ? wallT * 0.35 : 0.12;
-        const frameT = isModern ? 0.12 : 0.18;
-        const outerW = winW + (isModern ? 0.28 : 0.45);
-        const outerH = winH + (isModern ? 0.28 : 0.45);
+        const recess = hasInterior ? wallT * 0.55 : 0.22;
+        const frameT = isModern ? 0.10 : 0.16;
+        const outerW = winW + (isModern ? 0.32 : 0.55);
+        const outerH = winH + (isModern ? 0.32 : 0.55);
 
-        // Outer frame (surround)
-        g.add(boxMesh(outerW, frameT, 0.22, 0, outerH / 2 - frameT / 2, 0, frameMat)); // top
-        g.add(boxMesh(outerW, frameT, 0.22, 0, -outerH / 2 + frameT / 2, 0, frameMat)); // bottom
-        g.add(boxMesh(frameT, outerH - frameT * 2, 0.22, -outerW / 2 + frameT / 2, 0, 0, frameMat)); // left
-        g.add(boxMesh(frameT, outerH - frameT * 2, 0.22, outerW / 2 - frameT / 2, 0, 0, frameMat)); // right
+        // Outer frame (surround) — slightly thicker for depth
+        g.add(boxMesh(outerW, frameT, 0.28, 0, outerH / 2 - frameT / 2, 0, frameMat)); // top
+        g.add(boxMesh(outerW, frameT, 0.28, 0, -outerH / 2 + frameT / 2, 0, frameMat)); // bottom
+        g.add(boxMesh(frameT, outerH - frameT * 2, 0.28, -outerW / 2 + frameT / 2, 0, 0, frameMat)); // left
+        g.add(boxMesh(frameT, outerH - frameT * 2, 0.28, outerW / 2 - frameT / 2, 0, 0, frameMat)); // right
 
-        // Inner reveal / recess box (darker)
-        const reveal = plainMat(0x1a1c20, { roughness: 0.8 });
-        g.add(boxMesh(winW + 0.08, winH + 0.08, recess * 0.9, 0, 0, -recess * 0.35, reveal));
+        // Deep inner reveal so glass sits back in the wall
+        const reveal = plainMat(0x16181c, { roughness: 0.85 });
+        g.add(boxMesh(winW + 0.12, winH + 0.12, recess * 0.95, 0, 0, -recess * 0.42, reveal));
 
-        // Transparent glass pane (inset)
-        const glassPane = boxMesh(winW - 0.15, winH - 0.15, 0.06, 0, 0, -recess * 0.15, glass);
+        // Transparent glass pane (well inset)
+        const glassPane = boxMesh(winW - 0.12, winH - 0.12, 0.05, 0, 0, -recess * 0.22, glass);
         g.add(glassPane);
 
-        // Mullions (window divisions) — 2x2 or 1x2 depending on size
-        const mullT = isModern ? 0.07 : 0.1;
-        if (winW > 2.5) {
-          g.add(boxMesh(mullT, winH - 0.2, 0.08, 0, 0, -recess * 0.1, mullionMat)); // vertical center
+        // Mullions — more realistic grid
+        const mullT = isModern ? 0.06 : 0.09;
+        if (winW > 2.4) {
+          g.add(boxMesh(mullT, winH - 0.18, 0.07, 0, 0, -recess * 0.18, mullionMat));
         }
-        if (winH > 3.2) {
-          g.add(boxMesh(winW - 0.2, mullT, 0.08, 0, 0, -recess * 0.1, mullionMat)); // horizontal center
+        if (winH > 3.0) {
+          g.add(boxMesh(winW - 0.18, mullT, 0.07, 0, 0, -recess * 0.18, mullionMat));
         }
-        // Extra verticals for wide modern windows
-        if (isModern && winW > 4.5) {
-          g.add(boxMesh(mullT, winH - 0.2, 0.08, -winW * 0.28, 0, -recess * 0.1, mullionMat));
-          g.add(boxMesh(mullT, winH - 0.2, 0.08, winW * 0.28, 0, -recess * 0.1, mullionMat));
+        if (isModern && winW > 4.2) {
+          g.add(boxMesh(mullT, winH - 0.18, 0.07, -winW * 0.27, 0, -recess * 0.18, mullionMat));
+          g.add(boxMesh(mullT, winH - 0.18, 0.07, winW * 0.27, 0, -recess * 0.18, mullionMat));
+        }
+        // Traditional multi-pane for non-modern when tall
+        if (!isModern && winH > 4.0) {
+          g.add(boxMesh(winW - 0.18, mullT, 0.07, 0, winH * 0.22, -recess * 0.18, mullionMat));
         }
 
-        // Sill (projects outward)
-        const sillDepth = isModern ? 0.28 : 0.42;
-        g.add(boxMesh(outerW + 0.15, 0.14, sillDepth, 0, -outerH / 2 - 0.05, sillDepth * 0.25, sillMat));
-        // Sill underside shadow lip
-        g.add(boxMesh(outerW + 0.1, 0.06, sillDepth * 0.7, 0, -outerH / 2 - 0.14, sillDepth * 0.1, plainMat(0x6a6a70, { roughness: 0.9 })));
+        // Projecting sill with drip edge
+        const sillDepth = isModern ? 0.32 : 0.48;
+        g.add(boxMesh(outerW + 0.18, 0.15, sillDepth, 0, -outerH / 2 - 0.06, sillDepth * 0.28, sillMat));
+        g.add(boxMesh(outerW + 0.12, 0.05, sillDepth * 0.75, 0, -outerH / 2 - 0.15, sillDepth * 0.12, plainMat(0x5a5a62, { roughness: 0.9 })));
 
-        // Lintel / header above (non-modern)
+        // Lintel / header (non-modern)
         if (!isModern) {
-          g.add(boxMesh(outerW + 0.35, 0.28, 0.3, 0, outerH / 2 + 0.2, 0.02, lintelMat));
+          g.add(boxMesh(outerW + 0.4, 0.32, 0.32, 0, outerH / 2 + 0.22, 0.04, lintelMat));
         }
 
         // Position & orient group on the correct face
         let wx = x, wy = y, wz = z, ry = 0;
-        if (facing === 0) { wz = depth / 2 - (hasInterior ? wallT * 0.15 : -0.05); }
-        else if (facing === 1) { wz = -depth / 2 + (hasInterior ? wallT * 0.15 : -0.05); ry = Math.PI; }
-        else if (facing === 2) { wx = -width / 2 + (hasInterior ? wallT * 0.15 : -0.05); ry = -Math.PI / 2; }
-        else { wx = width / 2 - (hasInterior ? wallT * 0.15 : -0.05); ry = Math.PI / 2; }
+        if (facing === 0) { wz = depth / 2 - (hasInterior ? wallT * 0.12 : -0.02); }
+        else if (facing === 1) { wz = -depth / 2 + (hasInterior ? wallT * 0.12 : -0.02); ry = Math.PI; }
+        else if (facing === 2) { wx = -width / 2 + (hasInterior ? wallT * 0.12 : -0.02); ry = -Math.PI / 2; }
+        else { wx = width / 2 - (hasInterior ? wallT * 0.12 : -0.02); ry = Math.PI / 2; }
 
         g.position.set(wx, wy, wz);
         g.rotation.y = ry;
@@ -1692,16 +1704,29 @@ AIPilotAPI.exportOBJ()</code>
         }
       }
 
-      // Doors (front face) — doorW/doorH already defined above
+      // Doors (front face) — solid door + frame + threshold + hardware for clear entry
       for (let d = 0; d < doors; d++) {
-        const dx = doors === 1 ? 0 : (d - (doors - 1) / 2) * (doorW + 3);
+        const dx = doors === 1 ? 0 : (d - (doors - 1) / 2) * (doorW + 3.5);
         const dy = foundH + doorH / 2;
-        // sit in the wall opening when interior, otherwise flush on face
-        const dz = hasInterior ? (depth / 2 - wallT / 2) : (depth / 2 + 0.08);
-        modelRoot.add(boxMesh(doorW * 0.92, doorH * 0.96, 0.2, dx, dy, dz, doorMat));
-        modelRoot.add(boxMesh(doorW + 0.35, doorH + 0.3, 0.28, dx, dy + 0.05, dz + (hasInterior ? 0 : 0.02), frameMat));
-        modelRoot.add(boxMesh(0.12, 0.35, 0.15, dx + doorW * 0.28, dy, dz + 0.15, plainMat(0xc0c0c8, { metalness: 0.8, roughness: 0.25 })));
-        modelRoot.add(boxMesh(doorW + 0.5, 0.15, 0.55, dx, foundH + 0.05, depth / 2 + 0.1, sillMat));
+        const dz = hasInterior ? (depth / 2 - wallT * 0.35) : (depth / 2 + 0.06);
+        // Door leaf
+        modelRoot.add(boxMesh(doorW * 0.90, doorH * 0.95, 0.22, dx, dy, dz, doorMat));
+        // Raised panels for residential look
+        if (style === 'wood' || style === 'brick' || style === 'stucco') {
+          const panelMat = plainMat(style === 'wood' ? 0x3e2a18 : 0x222018, { roughness: 0.7 });
+          modelRoot.add(boxMesh(doorW * 0.72, doorH * 0.28, 0.06, dx, dy + doorH * 0.22, dz + 0.12, panelMat));
+          modelRoot.add(boxMesh(doorW * 0.72, doorH * 0.28, 0.06, dx, dy - doorH * 0.12, dz + 0.12, panelMat));
+        }
+        // Frame / jamb
+        modelRoot.add(boxMesh(doorW + 0.42, doorH + 0.35, 0.32, dx, dy + 0.04, dz + (hasInterior ? -0.02 : 0.04), frameMat));
+        // Threshold / sill
+        modelRoot.add(boxMesh(doorW + 0.55, 0.18, 0.65, dx, foundH + 0.08, depth / 2 + 0.18, sillMat));
+        // Handle + lockset
+        const handleMat = plainMat(0xc8c8d0, { metalness: 0.85, roughness: 0.22 });
+        modelRoot.add(boxMesh(0.14, 0.42, 0.12, dx + doorW * 0.30, dy, dz + 0.18, handleMat));
+        modelRoot.add(cylMesh(0.07, 0.07, 0.18, 8, dx + doorW * 0.30, dy, dz + 0.28, handleMat));
+        // Small canopy / header trim above door
+        modelRoot.add(boxMesh(doorW + 0.7, 0.22, 0.45, dx, foundH + doorH + 0.25, depth / 2 + 0.12, trimMat));
       }
 
       // Porch / canopy
@@ -1962,9 +1987,9 @@ AIPilotAPI.exportOBJ()</code>
       const t = (text || '').toLowerCase();
       const p = {
         mode: 'building',
-        floors: 3, floor_h: 12, width: 28, depth: 36,
+        floors: 3, floor_h: 11, width: 28, depth: 36,
         style: 'brick', roof: 'flat',
-        windows: 6, doors: 1, win_w: 3.2, win_h: 4.5,
+        windows: 6, doors: 1, win_w: 3.0, win_h: 5.0,
         rooms: 4, wall_t: 0.4,
         porch: false, balconies: false, garage: false,
         ac: true, foundation: true, trim: true,
@@ -2516,7 +2541,7 @@ AIPilotAPI.exportOBJ()</code>
       },
       exportGLB() { document.getElementById('btnExportGLB').click(); },
       exportOBJ() { document.getElementById('btnExportOBJ').click(); },
-      version: '1.6.0-custom-materials'
+      version: '1.7.0-realistic'
     };
 
     // ---------- Custom texture import ----------
