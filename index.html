@@ -471,6 +471,7 @@ AIPilotAPI.exportOBJ()</code>
     <div class="export-bar">
       <button id="btnExportGLB" class="secondary" disabled>Export GLB</button>
       <button id="btnExportOBJ" class="secondary" disabled>Export OBJ</button>
+      <button id="btnExportRoblox" class="success" disabled title="Colors preserved for Roblox Studio">Export for Roblox</button>
       <button id="btnRegen" class="success" disabled>New seed</button>
     </div>
   </main>
@@ -1152,6 +1153,7 @@ AIPilotAPI.exportOBJ()</code>
       currentMode = 'street';
       document.getElementById('btnExportGLB').disabled = false;
       document.getElementById('btnExportOBJ').disabled = false;
+      document.getElementById('btnExportRoblox').disabled = false;
       document.getElementById('btnRegen').disabled = false;
     }
 
@@ -1889,6 +1891,7 @@ AIPilotAPI.exportOBJ()</code>
       currentMode = 'building';
       document.getElementById('btnExportGLB').disabled = false;
       document.getElementById('btnExportOBJ').disabled = false;
+      document.getElementById('btnExportRoblox').disabled = false;
       document.getElementById('btnRegen').disabled = false;
     }
 
@@ -2491,23 +2494,108 @@ AIPilotAPI.exportOBJ()</code>
       setTimeout(() => URL.revokeObjectURL(a.href), 2500);
     }
 
+    function exportFileName(ext) {
+      if (currentMode === 'building') {
+        return `building_${currentParams?.floors || 3}f_${currentParams?.width || 28}x${currentParams?.depth || 36}.${ext}`;
+      }
+      return `street_${currentParams?.lanes || 2}lane_${currentParams?.length || 120}.${ext}`;
+    }
+
+    // Clone the model and convert materials so Roblox Studio keeps real colors
+    // (PBR metalness/roughness often imports as flat gray in Roblox)
+    function prepareRobloxExportRoot() {
+      const clone = modelRoot.clone(true);
+      const converted = new Map();
+
+      clone.traverse((obj) => {
+        if (!obj.isMesh || !obj.material) return;
+
+        const srcList = Array.isArray(obj.material) ? obj.material : [obj.material];
+        const outList = srcList.map((src) => {
+          if (converted.has(src)) return converted.get(src);
+
+          // Prefer the map if present (road, sidewalk, brick textures)
+          const map = src.map || null;
+          // Pull a solid color — boost slightly so it doesn't wash out in Roblox
+          let col = src.color ? src.color.clone() : new THREE.Color(0x888888);
+          // Slight brightness lift so asphalt/yellow/white read correctly after import
+          col.r = Math.min(1, col.r * 1.08);
+          col.g = Math.min(1, col.g * 1.08);
+          col.b = Math.min(1, col.b * 1.08);
+
+          // Roblox-friendly: low metalness, mid roughness, keep map + color
+          const mat = new THREE.MeshStandardMaterial({
+            name: src.name || 'AIPilotMat',
+            color: map ? 0xffffff : col, // when textured, leave color white so map shows true
+            map: map,
+            roughness: 0.75,
+            metalness: 0.05,
+            transparent: !!src.transparent,
+            opacity: src.opacity != null ? src.opacity : 1,
+            side: src.side != null ? src.side : THREE.FrontSide,
+            depthWrite: src.depthWrite !== false,
+          });
+
+          // Keep emissive if present (street lights, etc.)
+          if (src.emissive && src.emissiveIntensity > 0.01) {
+            mat.emissive = src.emissive.clone();
+            mat.emissiveIntensity = Math.min(1, (src.emissiveIntensity || 0.5) * 1.2);
+          }
+
+          // Glass: keep transparency but give it a clear tint Roblox can see
+          if (src.transmission > 0.3 || (src.transparent && src.opacity < 0.4)) {
+            mat.color.set(0xa8c8d8);
+            mat.transparent = true;
+            mat.opacity = 0.35;
+            mat.metalness = 0.1;
+            mat.roughness = 0.15;
+            mat.depthWrite = false;
+          }
+
+          converted.set(src, mat);
+          return mat;
+        });
+
+        obj.material = outList.length === 1 ? outList[0] : outList;
+      });
+
+      return clone;
+    }
+
     document.getElementById('btnExportGLB').addEventListener('click', () => {
       new GLTFExporter().parse(modelRoot, (result) => {
-        const name = currentMode === 'building'
-          ? `building_${currentParams?.floors || 3}f_${currentParams?.width || 28}x${currentParams?.depth || 36}.glb`
-          : `street_${currentParams?.lanes || 2}lane_${currentParams?.length || 120}.glb`;
-        downloadBlob(new Blob([result], { type: 'model/gltf-binary' }), name);
+        downloadBlob(new Blob([result], { type: 'model/gltf-binary' }), exportFileName('glb'));
         setStatus('GLB exported.');
       }, (err) => setStatus(`<span class="err">Export failed: ${err}</span>`), { binary: true });
     });
 
     document.getElementById('btnExportOBJ').addEventListener('click', () => {
       const result = new OBJExporter().parse(modelRoot);
-      const name = currentMode === 'building'
-        ? `building_${currentParams?.floors || 3}f_${currentParams?.width || 28}x${currentParams?.depth || 36}.obj`
-        : `street_${currentParams?.lanes || 2}lane_${currentParams?.length || 120}.obj`;
-      downloadBlob(new Blob([result], { type: 'text/plain' }), name);
+      downloadBlob(new Blob([result], { type: 'text/plain' }), exportFileName('obj'));
       setStatus('OBJ exported.');
+    });
+
+    document.getElementById('btnExportRoblox').addEventListener('click', () => {
+      setStatus('<span class="info">Preparing Roblox-friendly colors…</span>');
+      const root = prepareRobloxExportRoot();
+      new GLTFExporter().parse(root, (result) => {
+        // Dispose temporary materials
+        root.traverse((o) => {
+          if (o.isMesh && o.material) {
+            const mats = Array.isArray(o.material) ? o.material : [o.material];
+            mats.forEach((m) => m.dispose?.());
+          }
+        });
+        const name = currentMode === 'building'
+          ? `roblox_building_${currentParams?.floors || 3}f_${currentParams?.width || 28}x${currentParams?.depth || 36}.glb`
+          : `roblox_street_${currentParams?.lanes || 2}lane_${currentParams?.length || 120}.glb`;
+        downloadBlob(new Blob([result], { type: 'model/gltf-binary' }), name);
+        setStatus('<strong>Roblox GLB exported</strong> — colors preserved for Studio import.');
+      }, (err) => setStatus(`<span class="err">Roblox export failed: ${err}</span>`), {
+        binary: true,
+        onlyVisible: true,
+        embedImages: true,
+      });
     });
 
     // ---------- Public API ----------
@@ -2541,7 +2629,8 @@ AIPilotAPI.exportOBJ()</code>
       },
       exportGLB() { document.getElementById('btnExportGLB').click(); },
       exportOBJ() { document.getElementById('btnExportOBJ').click(); },
-      version: '1.7.0-realistic'
+      exportRoblox() { document.getElementById('btnExportRoblox').click(); },
+      version: '1.7.1-roblox-export'
     };
 
     // ---------- Custom texture import ----------
